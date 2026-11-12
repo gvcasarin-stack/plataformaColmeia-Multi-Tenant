@@ -356,9 +356,14 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
   // aproveitar melhor a largura da folha A4 — ainda sem sobrepor nada do topo do
   // diagrama (que termina em topBR); a legenda e o conteudo mais abaixo (colunas
   // do inversor) nao compartilham a mesma faixa vertical, entao nao colidem.
-  // Gap um pouco maior (55, era 35) a pedido do usuario, para dar mais respiro
-  // entre o circuito e a legenda.
-  const legendX = topBR + 55;
+  // Gap maior (115, era 55) e caixa mais estreita (178, era 238): sem DPS no
+  // Padrao de Entrada, topBR encolhe mas o Quadro de Distribuicao (largura fixa,
+  // nao depende de DPS) continua terminando no mesmo lugar — com o gap antigo a
+  // legenda ficava proxima demais e era sobrescrita pela barra do Quadro de
+  // Distribuicao. A borda direita da legenda (legendX + largura) foi mantida
+  // igual (115+178 = 55+238), entao nada mais no desenho precisa mudar.
+  const legendX = topBR + 115;
+  const legendW = 178;
   const isSaidaAgrupada = isMultiInv && fv(pd.setup_configuracao_saidas) === 'agrupadas';
   const miInvShift = isSaidaAgrupada ? 75 : 0;
   const miQccShift = isSaidaAgrupada ? 75 : 0;
@@ -986,8 +991,8 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
           {/* ═══ LEGENDA ═══ — fora do <G> que translada por YSHIFT (posicao fixa,
               nao depende de DPS/Ramal de Entrada), alinhada com a linha da Rede de
               Baixa Tensao (y=28), onde comeca o diagrama, a pedido do usuario. */}
-          <Rect x={legendX} y={28} width={238} height={215} fill="white" stroke="#000" strokeWidth={1} />
-          <Text x={legendX + 119} y={44} fontSize={8} fontFamily="Helvetica-Bold" textAnchor="middle" fill="#000">LEGENDA:</Text>
+          <Rect x={legendX} y={28} width={legendW} height={215} fill="white" stroke="#000" strokeWidth={1} />
+          <Text x={legendX + legendW / 2} y={44} fontSize={8} fontFamily="Helvetica-Bold" textAnchor="middle" fill="#000">LEGENDA:</Text>
           {[
             'D1: Disjuntor de entrada ou geral da',
             '       unidade consumidora',

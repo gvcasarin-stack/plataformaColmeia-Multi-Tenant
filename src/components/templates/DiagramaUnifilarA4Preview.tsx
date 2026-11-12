@@ -381,9 +381,14 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
   // aproveitar melhor a largura da folha A4 — ainda sem sobrepor nada do topo do
   // diagrama (que termina em topBR); a legenda e o conteúdo mais abaixo (colunas
   // do inversor) não compartilham a mesma faixa vertical, então não colidem.
-  // Gap um pouco maior (55, era 35) a pedido do usuário, para dar mais respiro
-  // entre o circuito e a legenda.
-  const legendX = topBR + 55;
+  // Gap maior (115, era 55) e caixa mais estreita (178, era 238): sem DPS no
+  // Padrão de Entrada, topBR encolhe mas o Quadro de Distribuição (largura fixa,
+  // não depende de DPS) continua terminando no mesmo lugar — com o gap antigo a
+  // legenda ficava próxima demais e era sobrescrita pela barra do Quadro de
+  // Distribuição. A borda direita da legenda (legendX + largura) foi mantida
+  // igual (115+178 = 55+238), então nada mais no desenho precisa mudar.
+  const legendX = topBR + 115;
+  const legendW = 178;
   const miInvShift = isSaidaAgrupada ? 75 : 0;
   const miQccShift = isSaidaAgrupada ? 75 : 0;
   // Com 1 só inversor o circuito (Padrão de Entrada → Gerador) fica bem mais estreito
@@ -1154,8 +1159,8 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
               translada por YSHIFT (posição fixa, não depende de DPS/Ramal de
               Entrada), alinhada com a linha da Rede de Baixa Tensão (y=28), onde
               começa o diagrama, a pedido do usuário. */}
-          <rect x={legendX} y="28" width="238" height="215" fill="white" stroke="#000" strokeWidth="1" />
-          <text x={legendX + 119} y="44" fontSize="8" fontWeight="bold" textAnchor="middle">LEGENDA:</text>
+          <rect x={legendX} y="28" width={legendW} height="215" fill="white" stroke="#000" strokeWidth="1" />
+          <text x={legendX + legendW / 2} y="44" fontSize="8" fontWeight="bold" textAnchor="middle">LEGENDA:</text>
           {[
             'D1: Disjuntor de entrada ou geral da',
             '       unidade consumidora',
