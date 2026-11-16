@@ -399,20 +399,26 @@ export function DiagramaBlocosPDF({ projectData }: DiagramaBlocosPDFProps) {
               })}
             </View>
             {renderFunnel()}
-            {/* QGBT no mesmo tamanho do bloco do Disjuntor do Padrão de
-                Entrada (BOX_W) e com 5% menos de distância até a caixa
-                "Unidade Consumidora/Geradora" — a pedido do usuário, pra
-                caber centralizado (junto com a parte de cima) sem encostar
-                na margem direita com 2+ inversores. */}
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <View style={{ borderWidth: 1, borderColor: BC, width: BOX_W, paddingVertical: 8, paddingHorizontal: 8, alignItems: 'center' }}>
+            {/* QGBT no mesmo padrao das outras variantes (1 inversor e saidas
+                agrupadas): wrapper com largura igual a so a caixa do QGBT
+                (BOX_W), para que a centralizacao automatica do bloco pai
+                centralize o PROPRIO QGBT (alinhado com o funil e com o
+                Disjuntor do Padrao de Entrada abaixo) — a caixa "Unidade
+                Consumidora/Geradora" e a linha ate ela usam position:absolute
+                e nao contam para essa largura, entao nao deslocam o centro do
+                QGBT. Corrige o QGBT aparecer deslocado para a esquerda com 2+
+                inversores em saidas independentes. */}
+            <View style={{ width: BOX_W, position: 'relative' }}>
+              <View style={s.box}>
                 <Text style={s.normalLine}>QGBT</Text>
                 <Text style={s.normalLine}>Quadro de baixa tensão</Text>
               </View>
-              <View style={[s.hLine, { width: 20.9 }]} />
-              <View style={[s.box, { width: 120 }]}>
-                <Text style={s.normalLine}>Unidade</Text>
-                <Text style={s.normalLine}>Consumidora/Geradora</Text>
+              <View style={{ position: 'absolute', top: 0, left: BOX_W, flexDirection: 'row', alignItems: 'center', height: '100%' }}>
+                <View style={[s.hLine, { alignSelf: 'center' }]} />
+                <View style={[s.box, { width: 120 }]}>
+                  <Text style={s.normalLine}>Unidade</Text>
+                  <Text style={s.normalLine}>Consumidora/Geradora</Text>
+                </View>
               </View>
             </View>
             <View style={s.vLine} />

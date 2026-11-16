@@ -407,20 +407,26 @@ export function DiagramaBlocosPreview({ projectData }: DiagramaBlocosPreviewProp
                 return <div key={i} style={{ position: 'absolute', top: 0, left: `${i * 216 + 100}px`, width: '1px', height: '22px', backgroundColor: '#000' }} />;
               })}
             </div>
-            {/* QGBT no mesmo tamanho do bloco do Disjuntor do Padrão de
-                Entrada (200px) e com 5% menos de distância até a caixa
-                "Unidade Consumidora/Geradora" — a pedido do usuário, pra
-                caber centralizado (junto com a parte de cima, sem scroll
-                horizontal) sem encostar na margem com 2+ inversores. */}
-            <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>
+            {/* QGBT no mesmo padrão das outras variantes (1 inversor e saídas
+                agrupadas): wrapper com largura igual a só a caixa do QGBT
+                (200px), para que a centralização automática do bloco pai
+                centralize o PRÓPRIO QGBT (alinhado com o funil e com o
+                Disjuntor do Padrão de Entrada abaixo) — a caixa "Unidade
+                Consumidora/Geradora" e a linha até ela usam position:absolute
+                e não contam para essa largura, então não deslocam o centro do
+                QGBT. Corrige o QGBT aparecer deslocado para a esquerda com 2+
+                inversores em saídas independentes. */}
+            <div style={{ position: 'relative', width: '200px' }}>
               <div style={BOX}>
                 <div style={NORMAL}>QGBT</div>
                 <div style={NORMAL}>Quadro de baixa tensão</div>
               </div>
-              <div style={{ ...H_LINE, width: '20.9px' }} />
-              <div style={{ ...BOX, width: '140px' }}>
-                <div style={NORMAL}>Unidade</div>
-                <div style={NORMAL}>Consumidora/Geradora</div>
+              <div style={{ position: 'absolute', top: 0, left: '200px', display: 'flex', flexDirection: 'row', alignItems: 'center', height: '100%' }}>
+                <div style={H_LINE} />
+                <div style={{ ...BOX, width: '140px' }}>
+                  <div style={NORMAL}>Unidade</div>
+                  <div style={NORMAL}>Consumidora/Geradora</div>
+                </div>
               </div>
             </div>
             <div style={V_LINE} />

@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { FileDown, Loader2 } from 'lucide-react';
-import { getTotalKwp, getTotalModulosQtd, getAllInversores } from '@/lib/utils/equipmentParser';
+import { getTotalKwp, getTotalModulosQtd, getAllModulos, getAllInversores, parseStringsModulos } from '@/lib/utils/equipmentParser';
 
 // ── Placa de Advertência (CPFL) — texto normativo fixo ──────────────────────
 const PLACA_ADVERTENCIA_CPFL_LINES = [
@@ -285,6 +285,65 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
           secaoNeutro: inv.cabo_ca_secao_neutro_mm2 || secaoLegado,
           secaoTerra: inv.cabo_ca_secao_terra_mm2 || secaoLegado,
         });
+      }
+    }
+    return result;
+  })();
+
+  // Dados de módulos POR UNIDADE FÍSICA de inversor (strings_modulos de cada
+  // unidade, mesmo padrão usado no Diagrama de Blocos via units_config) —
+  // corrige bug em que Quantidade/Potência total/Tensão de strings da caixa
+  // "Módulos Fotovoltaicos" de CADA inversor mostravam sempre o TOTAL do
+  // projeto inteiro (ex: 28 módulos embaixo dos 2 inversores, em vez de 14 em
+  // cada), em vez da parcela realmente configurada naquela unidade. Quando a
+  // unidade não tem strings_modulos configurado (projetos antigos), cai no
+  // valor global de sempre (null → fallback no render).
+  const modulosListFull = getAllModulos(pd);
+  const physicalInvModulos = (() => {
+    const invsList = getAllInversores(pd);
+    const result: Array<{ qtdDescr: string; kwpStr: string; tensaoLabel: string; tensaoStr: string; corrLabel: string } | null> = [];
+    for (const inv of invsList) {
+      const qty = parseInt(String(inv.quantidade || '1')) || 1;
+      for (let u = 0; u < qty; u++) {
+        const cfg = inv.units_config?.[u];
+        const strings = cfg?.strings_modulos ? parseStringsModulos(cfg.strings_modulos, cfg.modulo_idx ?? 0) : [];
+        if (strings.length === 0) {
+          result.push(null);
+          continue;
+        }
+        const unitQtys = strings.map(st => st.quantidade);
+        const unitModQty = unitQtys.reduce((acc, n) => acc + n, 0);
+        const unitStrNums = unitQtys.map((_, idx) => String(idx + 1));
+        const unitStrLabel = unitStrNums.length <= 1 ? (unitStrNums[0] || '')
+          : unitStrNums.slice(0, -1).join(', ') + ' e ' + unitStrNums[unitStrNums.length - 1];
+
+        const allSameQ = unitQtys.every(q => q === unitQtys[0]);
+        const qtdDescr = unitModQty > 0
+          ? (allSameQ
+            ? `${unitModQty} (${unitQtys.length}x${String(unitQtys[0]).padStart(2, '0')} módulos)`
+            : `${unitModQty} (${unitQtys.map((q, idx) => `S${idx + 1}: ${q}`).join(' / ')} módulos)`)
+          : '___';
+
+        const unitKwp = strings.reduce((acc, st) => {
+          const mod = modulosListFull[st.modulo_idx ?? (cfg!.modulo_idx ?? 0)];
+          const wp = mod ? (parseFloat(String(mod.potencia_wp || '0').replace(',', '.')) || 0) : 0;
+          return acc + (wp * st.quantidade) / 1000;
+        }, 0);
+
+        let tensaoLabel = 'Tensão de operação das strings';
+        let tensaoStr = vpmp > 0 && unitModQty > 0 ? fn(vpmp * unitQtys[0]) : fv(pd.inversores_tensao);
+        if (vpmp > 0) {
+          tensaoLabel = `Tensão de operação das Strings ${unitStrLabel}`;
+          const tensoes = unitQtys.map(q => vpmp * q);
+          const allSameT = tensoes.every(t => Math.abs(t - tensoes[0]) < 0.01);
+          tensaoStr = allSameT ? fn(tensoes[0]) : tensoes.map((t, idx) => `S${idx + 1}: ${fn(t)}`).join(' / ');
+        }
+
+        const corrLabel = unitStrLabel
+          ? `Corrente de saída das Strings ${unitStrLabel}`
+          : 'Corrente de saída das strings';
+
+        result.push({ qtdDescr, kwpStr: fn(unitKwp), tensaoLabel, tensaoStr, corrLabel });
       }
     }
     return result;
@@ -589,10 +648,13 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
               sempre fixa no canto esquerdo da folha) desloca hShift px pra direita —
               com hShift=0 (multi-inversor) o transform não faz nada. */}
           <g transform={hShiftTransform}>
-          {/* ═══════════════ REDE DE BAIXA TENSÃO ═══════════════ */}
+          {/* ═══════════════ REDE DE BAIXA TENSÃO ═══════════════ — com 2+
+              inversores, o fim da linha (antes fixo em 756) podia passar do
+              início da legenda (legendX), encostando nela; agora para sempre
+              antes, com uma folga de 15. */}
           <line
             x1={isMultiInv ? 144 : 90} y1="28"
-            x2={isMultiInv ? 756 : 490} y2="28"
+            x2={isMultiInv ? Math.min(756, legendX - 15) : 490} y2="28"
             stroke="#000" strokeWidth="1.8"
           />
           <text x={topCX} y="21" fontSize="8" fontWeight="bold" textAnchor="middle">REDE DE BAIXA TENSÃO</text>
@@ -1142,10 +1204,10 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
                       <text x={cCX + 55} y={966 + miQccShift} fontSize="5.5">Potência do módulo: {fv(pd.modulos_potencia_wp)} W</text>
                       <text x={cCX + 55} y={975 + miQccShift} fontSize="5.5">Tensão do módulo: {fv(pd.modulos_vpmp)} V</text>
                       <text x={cCX + 55} y={984 + miQccShift} fontSize="5.5">Corrente de saída do módulo: {fv(pd.modulos_isc)} A</text>
-                      <text x={cCX + 55} y={993 + miQccShift} fontSize="5.5">Quantidade: {qtdDescr}</text>
-                      <text x={cCX + 55} y={1002 + miQccShift} fontSize="5.5">Potência total: {potKwp} kWp</text>
-                      <text x={cCX + 55} y={1011 + miQccShift} fontSize="5.5">{tensaoLabel}: {tensaoStr} V</text>
-                      <text x={cCX + 55} y={1020 + miQccShift} fontSize="5.5">{corrLabel}: {corrStr} A</text>
+                      <text x={cCX + 55} y={993 + miQccShift} fontSize="5.5">Quantidade: {physicalInvModulos[i]?.qtdDescr ?? qtdDescr}</text>
+                      <text x={cCX + 55} y={1002 + miQccShift} fontSize="5.5">Potência total: {physicalInvModulos[i]?.kwpStr ?? potKwp} kWp</text>
+                      <text x={cCX + 55} y={1011 + miQccShift} fontSize="5.5">{physicalInvModulos[i]?.tensaoLabel ?? tensaoLabel}: {physicalInvModulos[i]?.tensaoStr ?? tensaoStr} V</text>
+                      <text x={cCX + 55} y={1020 + miQccShift} fontSize="5.5">{physicalInvModulos[i]?.corrLabel ?? corrLabel}: {corrStr} A</text>
                     </>
                   )}
                 </g>
