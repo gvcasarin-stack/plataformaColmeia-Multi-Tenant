@@ -187,14 +187,37 @@ const TABELA_CAPACIDADE_C1_40C: Record<string, { protegido: number[]; exposto: n
   '400,00': { protegido: [790, 808, 897, 854], exposto: [558, 586, 716, 656] },
 };
 
+// Tabela C.4 (NBR 5410) — mesmo Método C1, temperatura ambiente de 50ºC,
+// condutor a 90ºC. Mesma estrutura e mesma ordem de modo 1 a 4 da Tabela C.1.
+const TABELA_CAPACIDADE_C1_50C: Record<string, { protegido: number[]; exposto: number[] }> = {
+  '1,5': { protegido: [21, 20, 23, 20], exposto: [16, 16, 20, 16] },
+  '2,5': { protegido: [28, 27, 32, 28], exposto: [22, 21, 27, 21] },
+  '4,00': { protegido: [37, 36, 42, 37], exposto: [28, 27, 35, 28] },
+  '6,00': { protegido: [47, 46, 53, 47], exposto: [36, 35, 44, 36] },
+  '10,00': { protegido: [65, 64, 74, 66], exposto: [49, 48, 61, 50] },
+  '16,00': { protegido: [86, 86, 98, 88], exposto: [63, 63, 80, 67] },
+  '25,00': { protegido: [114, 115, 130, 118], exposto: [82, 83, 105, 88] },
+  '35,00': { protegido: [142, 143, 162, 148], exposto: [100, 102, 129, 109] },
+  '50,00': { protegido: [179, 181, 204, 188], exposto: [123, 127, 160, 137] },
+  '70,00': { protegido: [223, 227, 255, 236], exposto: [151, 156, 198, 171] },
+  '95,00': { protegido: [268, 273, 307, 285], exposto: [178, 186, 236, 205] },
+  '120,00': { protegido: [315, 321, 360, 336], exposto: [205, 216, 274, 239] },
+  '150,00': { protegido: [363, 371, 414, 389], exposto: [232, 245, 313, 274] },
+  '185,00': { protegido: [414, 424, 472, 445], exposto: [259, 275, 352, 310] },
+  '240,00': { protegido: [497, 508, 565, 535], exposto: [303, 324, 418, 370] },
+  '300,00': { protegido: [574, 588, 654, 620], exposto: [344, 369, 479, 425] },
+  '400,00': { protegido: [691, 708, 786, 749], exposto: [402, 433, 568, 506] },
+};
+
 // Tabelas de capacidade de corrente disponíveis para o Método C1, por
-// temperatura ambiente. Por enquanto só existem 20ºC (Tabela C.1), 30ºC
-// (Tabela C.2) e 40ºC (Tabela C.3); para as demais temperaturas o campo
-// de Capacidade de Corrente Básica continua editável manualmente.
+// temperatura ambiente — agora cobre 20ºC (Tabela C.1), 30ºC (Tabela C.2),
+// 40ºC (Tabela C.3) e 50ºC (Tabela C.4); as demais temperaturas do seletor
+// não têm tabela e por isso são ocultadas (ver filtro de opções mais abaixo).
 const TABELAS_CAPACIDADE_C1: Record<string, Record<string, { protegido: number[]; exposto: number[] }>> = {
   '20': TABELA_CAPACIDADE_C1_20C,
   '30': TABELA_CAPACIDADE_C1_30C,
   '40': TABELA_CAPACIDADE_C1_40C,
+  '50': TABELA_CAPACIDADE_C1_50C,
 };
 
 // Deduz automaticamente a Capacidade de Corrente Básica (A) do cabo CC quando
@@ -1801,6 +1824,14 @@ export function ConferirInformacoesModal({ open, onClose, fields, onSave, projec
       const selectOptions =
         field.key === 'tensao_atendimento' && localFields.tipo_conexao === 'Monofásico'
           ? [{ value: '127', label: '127 V' }, { value: '220', label: '220 V' }]
+          // "CC — Temperatura Ambiente" é um campo só, compartilhado pelos Métodos
+          // C1/C2/C3/C4, mas cada método só tem tabela da NBR 5410 pronta para um
+          // subconjunto de temperaturas — mostrar as demais só confundia o usuário
+          // (campo de Capacidade de Corrente Básica ficava vazio sem explicação).
+          : field.key === 'cabo_cc_fator_temperatura' && localFields.cabo_cc_metodo_instalacao === 'C1'
+          ? field.options?.filter(opt => ['20', '30', '40', '50'].includes(opt.value))
+          : field.key === 'cabo_cc_fator_temperatura' && localFields.cabo_cc_metodo_instalacao === 'C2'
+          ? field.options?.filter(opt => ['20', '30', '40'].includes(opt.value))
           : field.key === 'cabo_cc_fator_temperatura' && localFields.cabo_cc_metodo_instalacao === 'C3'
           ? field.options?.filter(opt => ['20', '30', '40'].includes(opt.value))
           : field.options;

@@ -123,16 +123,20 @@ const STATUS_OPTIONS = [
   { value: 'existente', label: 'Existente' },
 ];
 
+// Cada fator é tabelado (NBR 5410, Tabela 40) para um material de isolação
+// específico — PVC (máx. 70ºC) e EPR/XLPE (máx. 90ºC) têm fatores diferentes
+// para a mesma temperatura ambiente, por isso o campo "material" aqui, usado
+// para filtrar as opções de acordo com o Material de Isolação já selecionado.
 const TEMP_FATOR_OPTIONS = [
-  { value: '1,06', label: '1,06 (PVC 25ºC)' },
-  { value: '1,04', label: '1,04 (EPR 25ºC)' },
-  { value: '0,96', label: '0,96 (EPR 35ºC)' },
-  { value: '0,94', label: '0,94 (PVC 35ºC)' },
-  { value: '0,91', label: '0,91 (EPR 40ºC)' },
-  { value: '0,87', label: '0,87 (PVC/EPR 45ºC)' },
-  { value: '0,82', label: '0,82 (EPR 50ºC)' },
-  { value: '0,79', label: '0,79 (PVC 45ºC)' },
-  { value: '0,71', label: '0,71 (PVC 50ºC)' },
+  { value: '1,06', label: '1,06 (PVC 25ºC)', material: ['PVC 70ºC'] },
+  { value: '1,04', label: '1,04 (EPR 25ºC)', material: ['EPR/XLPE 90ºC'] },
+  { value: '0,96', label: '0,96 (EPR 35ºC)', material: ['EPR/XLPE 90ºC'] },
+  { value: '0,94', label: '0,94 (PVC 35ºC)', material: ['PVC 70ºC'] },
+  { value: '0,91', label: '0,91 (EPR 40ºC)', material: ['EPR/XLPE 90ºC'] },
+  { value: '0,87', label: '0,87 (PVC/EPR 45ºC)', material: ['PVC 70ºC', 'EPR/XLPE 90ºC'] },
+  { value: '0,82', label: '0,82 (EPR 50ºC)', material: ['EPR/XLPE 90ºC'] },
+  { value: '0,79', label: '0,79 (PVC 45ºC)', material: ['PVC 70ºC'] },
+  { value: '0,71', label: '0,71 (PVC 50ºC)', material: ['PVC 70ºC'] },
 ];
 
 const BITOLA_CA_OPTIONS = [
@@ -251,26 +255,38 @@ export function EquipamentoListItem(props: Props) {
 
   // Monta o mesmo "formato de comparação" (valores numéricos já convertidos) a
   // partir de um item do catálogo — usado como base do snapshot em fillFromCatalog.
+  //
+  // Colunas numéricas (numeric/decimal) do Postgres voltam da API do Supabase
+  // como STRING (ex: "50.5"), não como number — comportamento do PostgREST para
+  // preservar precisão. Sem a conversão abaixo, o snapshot guardava essas
+  // strings enquanto buildCatalogPayload() (via parseFloat) produz numbers, e
+  // JSON.stringify("50.5") !== JSON.stringify(50.5) fazia o catálogo aparecer
+  // "desatualizado" mesmo logo após salvar, sem nenhuma edição real.
+  function toNum(v: unknown): number | null {
+    if (v === null || v === undefined || v === '') return null;
+    const n = typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.'));
+    return isNaN(n) ? null : n;
+  }
   function catalogPayloadFromCatItem(cat: EquipmentCatalogItem): Record<string, any> {
     return tipo === 'modulo'
       ? {
           tipo: 'modulo',
           fabricante: cat.fabricante, modelo: cat.modelo,
-          potencia_wp: cat.potencia_wp ?? null, voc: cat.voc ?? null, isc: cat.isc ?? null,
-          vpmp: cat.vpmp ?? null, ipmp: cat.ipmp ?? null, eficiencia: cat.eficiencia ?? null,
-          comprimento_m: cat.comprimento_m ?? null, largura_m: cat.largura_m ?? null,
-          area_unitaria_m2: cat.area_unitaria_m2 ?? null, peso_kg: cat.peso_kg ?? null,
+          potencia_wp: toNum(cat.potencia_wp), voc: toNum(cat.voc), isc: toNum(cat.isc),
+          vpmp: toNum(cat.vpmp), ipmp: toNum(cat.ipmp), eficiencia: toNum(cat.eficiencia),
+          comprimento_m: toNum(cat.comprimento_m), largura_m: toNum(cat.largura_m),
+          area_unitaria_m2: toNum(cat.area_unitaria_m2), peso_kg: toNum(cat.peso_kg),
         }
       : {
           tipo: 'inversor',
           fabricante: cat.fabricante, modelo: cat.modelo,
-          potencia_kw: cat.potencia_kw ?? null, potencia_max_saida: cat.potencia_max_saida ?? null,
-          tensao: cat.tensao ?? null, tensao_max_ca: cat.tensao_max_ca ?? null, tensao_min_ca: cat.tensao_min_ca ?? null,
-          faixa_tensao: cat.faixa_tensao ?? null, vcc_max: cat.vcc_max ?? null, icc_max: cat.icc_max ?? null,
-          vpmp_max: cat.vpmp_max ?? null, vpmp_min: cat.vpmp_min ?? null, vcc_partida: cat.vcc_partida ?? null,
-          corrente_nominal: cat.corrente_nominal ?? null, quantidade_mppt: cat.quantidade_mppt ?? null,
-          entradas_por_mppt: cat.entradas_por_mppt ?? null, tipo_conexao_saida: cat.tipo_conexao_saida ?? null,
-          fator_potencia: cat.fator_potencia ?? null, rendimento: cat.rendimento ?? null, dht_corrente: cat.dht_corrente ?? null,
+          potencia_kw: toNum(cat.potencia_kw), potencia_max_saida: toNum(cat.potencia_max_saida),
+          tensao: cat.tensao ?? null, tensao_max_ca: toNum(cat.tensao_max_ca), tensao_min_ca: toNum(cat.tensao_min_ca),
+          faixa_tensao: cat.faixa_tensao ?? null, vcc_max: toNum(cat.vcc_max), icc_max: toNum(cat.icc_max),
+          vpmp_max: toNum(cat.vpmp_max), vpmp_min: toNum(cat.vpmp_min), vcc_partida: toNum(cat.vcc_partida),
+          corrente_nominal: toNum(cat.corrente_nominal), quantidade_mppt: toNum(cat.quantidade_mppt),
+          entradas_por_mppt: toNum(cat.entradas_por_mppt), tipo_conexao_saida: cat.tipo_conexao_saida ?? null,
+          fator_potencia: cat.fator_potencia ?? null, rendimento: toNum(cat.rendimento), dht_corrente: toNum(cat.dht_corrente),
         };
   }
 
@@ -1155,7 +1171,9 @@ export function EquipamentoListItem(props: Props) {
                     label="Fator de Temperatura"
                     value={inv.cabo_ca_fator_temperatura || ''}
                     onChange={v => updateField('cabo_ca_fator_temperatura', v)}
-                    options={TEMP_FATOR_OPTIONS}
+                    options={inv.cabo_ca_material_isolacao
+                      ? TEMP_FATOR_OPTIONS.filter(o => o.material.includes(inv.cabo_ca_material_isolacao as string))
+                      : TEMP_FATOR_OPTIONS}
                     placeholder="Selecione"
                   />
                   <SelectField

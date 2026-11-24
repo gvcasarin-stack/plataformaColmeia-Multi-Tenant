@@ -312,7 +312,7 @@ export function FormularioSolicitacaoPreview({ projectData }: FormularioSolicita
               <td colSpan={3} style={L}>Contatos telefônicos</td>
             </tr>
             <tr>
-              <td colSpan={5} style={D}><V>{`{{endereco}}`}</V></td>
+              <td colSpan={5} style={D}><V upper>{`{{endereco}}`}</V></td>
               <td style={L}>Celular</td>
               <td style={D}><V>{`{{cliente_celular}}`}</V></td>
               <td style={{ ...D, textAlign: 'center' }}>Fixo: -</td>
