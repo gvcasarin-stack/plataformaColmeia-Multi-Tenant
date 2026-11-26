@@ -539,6 +539,12 @@ const FIELD_DEFINITIONS: FieldDef[] = [
     { value: '300,00', label: '300,00 mm²' },
     { value: '400,00', label: '400,00 mm²' },
   ], group: 'Dimensionamento dos Cabos CC' },
+  { key: 'cabo_cc_metodo_instalacao', label: 'Método de Instalação', icon: <Zap className="h-3.5 w-3.5" />, type: 'select', required: true, options: [
+    { value: 'C1', label: 'C1 - Cabos instalados ao livre' },
+    { value: 'C2', label: 'C2 - Cabo diretamente enterrado' },
+    { value: 'C3', label: 'C3 - Cabo em eletroduto diretamente enterrado' },
+    { value: 'C4', label: 'C4 - Cabos em eletroduto não metálico em parede' },
+  ], group: 'Dimensionamento dos Cabos CC' },
   { key: 'cabo_cc_fator_temperatura', label: 'CC — Temperatura Ambiente', icon: <Zap className="h-3.5 w-3.5" />, type: 'select', required: true, suffix: 'ºC', options: [
     { value: '20', label: '20ºC' },
     { value: '25', label: '25ºC' },
@@ -549,12 +555,6 @@ const FIELD_DEFINITIONS: FieldDef[] = [
     { value: '50', label: '50ºC' },
   ], group: 'Dimensionamento dos Cabos CC' },
   { key: 'cabo_cc_fator_agrupamento', label: 'CC — Fator de Agrupamento', type: 'select', required: true, options: AGRUPAMENTO_OPTIONS, group: 'Dimensionamento dos Cabos CC' },
-  { key: 'cabo_cc_metodo_instalacao', label: 'Método de Instalação', icon: <Zap className="h-3.5 w-3.5" />, type: 'select', required: true, options: [
-    { value: 'C1', label: 'C1 - Cabos instalados ao livre' },
-    { value: 'C2', label: 'C2 - Cabo diretamente enterrado' },
-    { value: 'C3', label: 'C3 - Cabo em eletroduto diretamente enterrado' },
-    { value: 'C4', label: 'C4 - Cabos em eletroduto não metálico em parede' },
-  ], group: 'Dimensionamento dos Cabos CC' },
   { key: 'cabo_cc_capacidade_corrente_a', label: 'CC — Capacidade de Corrente Básica (A)', type: 'default_with_custom', required: true, suffix: 'A', defaultValue: getCapacidadeCorrenteBasica, help: 'Deduzida automaticamente pelas Tabelas C.1/C.2/C.3 (Método C1, NBR 5410), C.6/C.7/C.8 (Método C2, NBR 5410) ou C.9 (Método C3, NBR 5410) quando a Temperatura Ambiente, a Seção e o Arranjo/Profundidade (quando aplicável) estiverem selecionados. Para as demais combinações (ainda não tabeladas), marque "Usar outro valor" e informe manualmente.', group: 'Dimensionamento dos Cabos CC' },
 
   // Inversores Fotovoltaicos

@@ -70,6 +70,7 @@ const PLACEHOLDER_MAP: Record<string, string> = {
   '{{disjuntor_tensao_v}}': 'disjuntor_tensao_v',
   '{{disjuntor_corrente_a}}': 'disjuntor_corrente_a',
   '{{disjuntor_ca_corrente_a}}': 'disjuntor_ca_corrente_a',
+  '{{disjuntor_ca_polos}}': 'disjuntor_ca_polos',
   '{{secao_fase_mm2}}': 'secao_fase_mm2',
   '{{secao_neutro_mm2}}': 'secao_neutro_mm2',
   '{{modulos_fabricante}}': 'modulos_fabricante',
@@ -985,7 +986,7 @@ export function MemorialDescritivoPreview({ distribuidora, projectData, onSaveCa
               <>
                 <p className="mb-2"><strong>Disjuntor CA:</strong></p>
                 <ul className="list-disc list-inside mb-4">
-                  <li>Número de polos: <V>{`{{disjuntor_polos}}`}</V></li>
+                  <li>Número de polos: <V>{`{{disjuntor_ca_polos}}`}</V></li>
                   <li>Tensão nominal CA [V]: <V>{`{{tensao_atendimento}}`}</V></li>
                   <li>Corrente Nominal [A]: <V>{`{{disjuntor_ca_corrente_a}}`}</V></li>
                   <li>Frequência [Hz]: 60</li>

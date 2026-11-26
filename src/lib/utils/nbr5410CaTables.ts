@@ -171,3 +171,53 @@ export function getCapacidadeCorrenteCorrigidaCA(params: {
   const corrigida = Math.round(base * ft * fa * 100) / 100;
   return String(corrigida).replace('.', ',');
 }
+
+// Mesmas seções cobertas pelas tabelas acima, em ordem crescente (notação
+// "0.5" com ponto, convertida para a notação "0,5" do app por fromTabelaValor).
+const SECOES_CA_ORDENADAS = [
+  '0.5', '0.75', '1', '1.5', '2.5', '4', '6', '10', '16', '25', '35', '50',
+  '70', '95', '120', '150', '185', '240', '300', '400', '500', '630', '800', '1000',
+];
+
+/**
+ * Sugere a menor seção do condutor fase (mm²) cuja capacidade de corrente
+ * corrigida (básica × Fator de Temperatura × Fator de Agrupamento) seja ≥ à
+ * corrente-alvo informada — na prática, a corrente nominal do Disjuntor CA
+ * que protege o cabo (NBR 5410: Ib ≤ In ≤ Iz, ou seja a capacidade do cabo
+ * deve suportar ao menos a corrente nominal do disjuntor). Retorna '' quando
+ * faltar algum parâmetro (isolação, material do cabo, método, tipo de conexão,
+ * fator de temperatura ou de agrupamento) ou nenhuma seção tabelada atender
+ * à corrente-alvo.
+ */
+export function sugerirSecaoCA(params: {
+  isolacao?: string;
+  materialCabo?: string;
+  metodoInstalacao?: string;
+  tipoConexaoRedeCa?: string;
+  fatorTemperatura?: string;
+  fatorAgrupamento?: string;
+  correnteAlvoA?: string;
+}): string {
+  const alvo = parseFloat(String(params.correnteAlvoA || '').replace(',', '.'));
+  if (isNaN(alvo) || alvo <= 0) return '';
+
+  for (const secaoKey of SECOES_CA_ORDENADAS) {
+    const secaoMm2 = fromTabelaValor(parseFloat(secaoKey));
+    const basica = getCapacidadeCorrenteCA({
+      isolacao: params.isolacao,
+      materialCabo: params.materialCabo,
+      secaoFaseMm2: secaoMm2,
+      metodoInstalacao: params.metodoInstalacao,
+      tipoConexaoRedeCa: params.tipoConexaoRedeCa,
+    });
+    if (!basica) continue;
+    const corrigida = getCapacidadeCorrenteCorrigidaCA({
+      capacidadeBasicaA: basica,
+      fatorTemperatura: params.fatorTemperatura,
+      fatorAgrupamento: params.fatorAgrupamento,
+    });
+    const corrigidaNum = parseFloat(String(corrigida || '').replace(',', '.'));
+    if (!isNaN(corrigidaNum) && corrigidaNum >= alvo) return secaoMm2;
+  }
+  return '';
+}

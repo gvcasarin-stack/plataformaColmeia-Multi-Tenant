@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { parseStringsModulos, fmtBR } from '@/lib/utils/equipmentParser';
 import type { ModuloItem, InversorItem, InversorUnitConfig, StringConfig } from '@/lib/utils/equipmentParser';
-import { getCapacidadeCorrenteCA, getCapacidadeCorrenteCorrigidaCA } from '@/lib/utils/nbr5410CaTables';
+import { getCapacidadeCorrenteCA, getCapacidadeCorrenteCorrigidaCA, sugerirSecaoCA } from '@/lib/utils/nbr5410CaTables';
 import type { EquipmentCatalogItem } from '@/lib/services/equipmentCatalogService';
 
 type Tipo = 'modulo' | 'inversor';
@@ -458,6 +458,33 @@ export function EquipamentoListItem(props: Props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [invCapBasicaCa, invFatorTempCa, invFatorAgrupCa]);
 
+  // Sugere a Seção Transversal do Condutor Fase (CA) quando ainda estiver vazia,
+  // a partir de Material de Isolação + Material do Cabo + Método de Instalação +
+  // Tipo de Conexão + Fator de Temperatura + Fator de Agrupamento, usando como
+  // corrente-alvo o Disjuntor CA já definido (NBR 5410: a capacidade do cabo deve
+  // suportar ao menos a corrente nominal do disjuntor que o protege). Preenche só
+  // uma vez (campo vazio) — depois disso o usuário pode alterar livremente, como
+  // qualquer outro campo sugerido do formulário.
+  const invDisjCorrenteCa = tipo === 'inversor' ? (props.item as InversorItem).disjuntor_ca_corrente_a : undefined;
+
+  useEffect(() => {
+    if (tipo !== 'inversor') return;
+    const inv = props.item as InversorItem;
+    if (inv.cabo_ca_secao_fase_mm2) return;
+    const sugestao = sugerirSecaoCA({
+      isolacao: invIsolacaoCa,
+      materialCabo: invMaterialCaboCa,
+      metodoInstalacao: invMetodoCa,
+      tipoConexaoRedeCa: invTipoConexaoCa,
+      fatorTemperatura: invFatorTempCa,
+      fatorAgrupamento: invFatorAgrupCa,
+      correnteAlvoA: invDisjCorrenteCa,
+    });
+    if (!sugestao) return;
+    updateField('cabo_ca_secao_fase_mm2', sugestao);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [invIsolacaoCa, invMaterialCaboCa, invMetodoCa, invTipoConexaoCa, invFatorTempCa, invFatorAgrupCa, invDisjCorrenteCa]);
+
   useEffect(() => {
     function handleClick(e: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
@@ -693,6 +720,28 @@ export function EquipamentoListItem(props: Props) {
       )}
     </div>
   );
+
+  // Validações de dimensionamento da Proteção/Cabeamento CA do inversor (NBR
+  // 5410: Ib ≤ In ≤ Iz — a corrente de projeto deve ser ≤ corrente nominal do
+  // disjuntor, que por sua vez deve ser ≤ capacidade de condução do cabo que
+  // ele protege). Só aparecem quando os dois valores comparados já estiverem
+  // preenchidos; são só um aviso visual, não bloqueiam nada.
+  const invCorrNominalNum = parseFloat(String(inv.corrente_nominal || '').replace(',', '.'));
+  const invDisjCorrenteNum = parseFloat(String(inv.disjuntor_ca_corrente_a || '').replace(',', '.'));
+  const disjuntorMargem = (!isNaN(invCorrNominalNum) && invCorrNominalNum > 0 && !isNaN(invDisjCorrenteNum) && invDisjCorrenteNum > 0)
+    ? {
+        ok: invDisjCorrenteNum >= invCorrNominalNum,
+        pct: Math.round(((invDisjCorrenteNum / invCorrNominalNum) - 1) * 100),
+      }
+    : null;
+
+  const invCaboCorrigidaNum = parseFloat(String(inv.cabo_ca_capacidade_corrente_corrigida_a || '').replace(',', '.'));
+  const caboMargem = (!isNaN(invDisjCorrenteNum) && invDisjCorrenteNum > 0 && !isNaN(invCaboCorrigidaNum) && invCaboCorrigidaNum > 0)
+    ? {
+        ok: invCaboCorrigidaNum >= invDisjCorrenteNum,
+        pct: Math.round(((invCaboCorrigidaNum / invDisjCorrenteNum) - 1) * 100),
+      }
+    : null;
 
   return (
     <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
@@ -1148,6 +1197,13 @@ export function EquipamentoListItem(props: Props) {
                     options={DISJUNTOR_POLOS_OPTIONS}
                     placeholder="Polos"
                   />
+                  {disjuntorMargem && (
+                    <p className={`col-span-2 text-[11px] ${disjuntorMargem.ok ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+                      {disjuntorMargem.ok
+                        ? `✓ Disjuntor adequado — margem de ${disjuntorMargem.pct}% acima da corrente nominal do inversor (${inv.corrente_nominal} A → ${inv.disjuntor_ca_corrente_a} A).`
+                        : `✗ Disjuntor abaixo da corrente nominal do inversor (${inv.corrente_nominal} A > disjuntor de ${inv.disjuntor_ca_corrente_a} A).`}
+                    </p>
+                  )}
                 </div>
               </div>
               <div>
@@ -1213,6 +1269,13 @@ export function EquipamentoListItem(props: Props) {
                   />
                   <Field label="Cap. de Corrente (A)" value={inv.cabo_ca_capacidade_corrente_a || ''} onChange={v => updateField('cabo_ca_capacidade_corrente_a', v)} suffix="A" placeholder="Ex: 41" />
                   <Field label="Cap. de Corrente Corrigida (A)" value={inv.cabo_ca_capacidade_corrente_corrigida_a || ''} onChange={v => updateField('cabo_ca_capacidade_corrente_corrigida_a', v)} suffix="A" placeholder="Ex: 32" />
+                  {caboMargem && (
+                    <p className={`col-span-2 text-[11px] ${caboMargem.ok ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+                      {caboMargem.ok
+                        ? `✓ Cabo adequado — margem de ${caboMargem.pct}% acima da corrente do disjuntor (${inv.disjuntor_ca_corrente_a} A → ${inv.cabo_ca_capacidade_corrente_corrigida_a} A corrigida).`
+                        : `✗ Cabo com capacidade corrigida abaixo da corrente do disjuntor (${inv.disjuntor_ca_corrente_a} A > ${inv.cabo_ca_capacidade_corrente_corrigida_a} A corrigida).`}
+                    </p>
+                  )}
                 </div>
               </div>
             </>
