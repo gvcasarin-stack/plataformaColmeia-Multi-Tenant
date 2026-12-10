@@ -39,6 +39,7 @@ export async function GET(request: NextRequest) {
         subscription_status,
         payment_failure_count,
         last_payment_failure_at,
+        first_payment_failure_at,
         stripe_customer_id,
         stripe_subscription_id,
         is_trial,

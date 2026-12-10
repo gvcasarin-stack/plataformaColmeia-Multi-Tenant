@@ -379,6 +379,33 @@ export default function AssinaturasPage() {
     }
   };
 
+  // Suspender/reativar manualmente uma tenant, sem esperar o sync automático
+  const handleSetSubscriptionStatus = async (organizationId: string, status: string, orgName: string) => {
+    const confirmMessages: Record<string, string> = {
+      suspended: `Suspender o acesso de "${orgName}" agora?`,
+      active: `Reativar o acesso de "${orgName}" agora?`,
+    };
+    if (confirmMessages[status] && !window.confirm(confirmMessages[status])) return;
+
+    try {
+      const { createTenantHeaders } = await import('@/lib/utils/tenant-helper');
+      const headers = await createTenantHeaders(user!.id);
+      const res = await fetch('/api/superadmin/set-subscription-status', {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ organizationId, status }),
+      });
+      const result = await res.json();
+      if (result.success) {
+        await fetchTenantsBilling();
+      } else {
+        alert(result.error || 'Erro ao atualizar status.');
+      }
+    } catch {
+      alert('Erro ao atualizar status.');
+    }
+  };
+
   // Carregar dados de billing de todas as tenants (apenas superadmin)
   const fetchTenantsBilling = async () => {
     if (!user?.id || !isSuperAdmin) return;
@@ -1280,6 +1307,7 @@ export default function AssinaturasPage() {
                         <th className="text-left px-4 py-3 font-medium text-gray-500">Status</th>
                         <th className="text-center px-4 py-3 font-medium text-gray-500">Falhas</th>
                         <th className="text-left px-4 py-3 font-medium text-gray-500">Última falha</th>
+                        <th className="text-left px-4 py-3 font-medium text-gray-500">Prazo p/ suspensão</th>
                         <th className="px-4 py-3" />
                       </tr>
                     </thead>
@@ -1326,17 +1354,50 @@ export default function AssinaturasPage() {
                                 ? new Date(t.last_payment_failure_at).toLocaleString('pt-BR')
                                 : '—'}
                             </td>
-                            <td className="px-4 py-3">
-                              {t.stripe_customer_id && (
-                                <a
-                                  href={`https://dashboard.stripe.com/customers/${t.stripe_customer_id}`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-xs text-blue-600 hover:text-blue-700 flex items-center gap-1"
-                                >
-                                  Stripe <ExternalLink className="h-3 w-3" />
-                                </a>
+                            <td className="px-4 py-3 text-xs">
+                              {t.subscription_status === 'past_due' && t.first_payment_failure_at ? (() => {
+                                const deadline = new Date(t.first_payment_failure_at).getTime() + 7 * 24 * 60 * 60 * 1000;
+                                const daysLeft = Math.ceil((deadline - Date.now()) / (24 * 60 * 60 * 1000));
+                                return daysLeft > 0 ? (
+                                  <span className={`font-medium ${daysLeft <= 2 ? 'text-red-600' : 'text-amber-600'}`}>
+                                    vence em {daysLeft} {daysLeft === 1 ? 'dia' : 'dias'}
+                                  </span>
+                                ) : (
+                                  <span className="font-medium text-red-600">prazo vencido — aguardando sync</span>
+                                );
+                              })() : (
+                                <span className="text-gray-300">—</span>
                               )}
+                            </td>
+                            <td className="px-4 py-3">
+                              <div className="flex items-center gap-3">
+                                {t.stripe_customer_id && (
+                                  <a
+                                    href={`https://dashboard.stripe.com/customers/${t.stripe_customer_id}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-xs text-blue-600 hover:text-blue-700 flex items-center gap-1"
+                                  >
+                                    Stripe <ExternalLink className="h-3 w-3" />
+                                  </a>
+                                )}
+                                {t.subscription_status !== 'suspended' && t.subscription_status !== 'canceled' && !t.is_trial && (
+                                  <button
+                                    onClick={() => handleSetSubscriptionStatus(t.id, 'suspended', t.name)}
+                                    className="text-xs text-red-600 hover:text-red-700 font-medium"
+                                  >
+                                    Suspender agora
+                                  </button>
+                                )}
+                                {(t.subscription_status === 'suspended' || t.subscription_status === 'past_due') && (
+                                  <button
+                                    onClick={() => handleSetSubscriptionStatus(t.id, 'active', t.name)}
+                                    className="text-xs text-emerald-600 hover:text-emerald-700 font-medium"
+                                  >
+                                    Reativar
+                                  </button>
+                                )}
+                              </div>
                             </td>
                           </tr>
                         ))}

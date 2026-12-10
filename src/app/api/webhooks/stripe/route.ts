@@ -23,7 +23,7 @@ import { SESClient, SendEmailCommand } from '@aws-sdk/client-ses';
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/service';
 import { devLog } from '@/lib/utils/productionLogger';
 
-const SUPERADMIN_EMAIL = 'atendimento.colmeiasolar@gmail.com';
+const SUPERADMIN_EMAIL = 'atendimento@colmeiasolar.com';
 const SUPPORT_EMAIL = process.env.SES_SENDER_EMAIL || process.env.EMAIL_FROM || 'noreply@gerenciamentofotovoltaico.com.br';
 const MAX_FAILURES_BEFORE_SUSPEND = 3;
 
@@ -399,6 +399,22 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
 
     const supabase = createSupabaseServiceRoleClient();
 
+    const { data: org } = await supabase
+      .from('organizations')
+      .select('id, name')
+      .eq('stripe_subscription_id', subscription.id)
+      .single();
+
+    if (!org) {
+      devLog.error('[Stripe Webhook] Org não encontrada para subscription (deleted):', subscription.id);
+      await sendBillingSES(
+        SUPERADMIN_EMAIL,
+        '[Billing] Assinatura cancelada na Stripe, mas organização não encontrada',
+        `<p>A Stripe avisou o cancelamento da assinatura <strong>${subscription.id}</strong>, mas não encontramos nenhuma organização com esse <code>stripe_subscription_id</code> no banco. Verifique manualmente em /admin/assinaturas.</p>`
+      );
+      return;
+    }
+
     // Atualizar status para cancelado
     const { error: updateError } = await supabase
       .from('organizations')
@@ -406,7 +422,7 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
         subscription_status: 'canceled',
         updated_at: new Date().toISOString()
       })
-      .eq('stripe_subscription_id', subscription.id);
+      .eq('id', org.id);
 
     if (updateError) {
       devLog.error('[Stripe Webhook] Error updating cancelled subscription:', updateError);
@@ -414,8 +430,54 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
     }
 
     devLog.log('[Stripe Webhook] Subscription cancelled:', {
-      subscriptionId: subscription.id
+      subscriptionId: subscription.id,
+      orgId: org.id,
     });
+
+    // E-mail para o admin da tenant
+    const ownerEmail = await getOrgOwnerEmail(supabase, org.id);
+    if (ownerEmail) {
+      await sendBillingSES(
+        ownerEmail,
+        'Assinatura cancelada',
+        `<p>Olá,</p><p>A assinatura de <strong>${org.name}</strong> foi cancelada e o acesso ao painel foi encerrado.</p><p>Para reativar, entre em contato com nosso time ou assine novamente pelo portal.</p>`
+      );
+    }
+
+    // Notificação ao superadmin (e-mail + in-app) — antes, o cancelamento
+    // em si não avisava ninguém, só a falha de pagamento; por isso um
+    // cancelamento podia passar meses sem ninguém perceber.
+    await sendBillingSES(
+      SUPERADMIN_EMAIL,
+      `[Billing] Assinatura cancelada — ${org.name}`,
+      `<p><strong>Tenant:</strong> ${org.name}<br/>
+      <strong>E-mail admin:</strong> ${ownerEmail || 'não encontrado'}<br/>
+      O acesso ao painel foi encerrado automaticamente.</p>`
+    );
+
+    try {
+      const { data: superAdminUser } = await supabase
+        .from('users')
+        .select('id, tenant_id')
+        .eq('email', SUPERADMIN_EMAIL)
+        .maybeSingle();
+
+      if (superAdminUser) {
+        await supabase.from('notifications').insert({
+          type: 'error',
+          category: 'system',
+          priority: 'high',
+          title: `[Billing] Assinatura cancelada — ${org.name}`,
+          message: `A assinatura de ${org.name} foi cancelada na Stripe. O acesso ao painel foi encerrado.`,
+          user_id: superAdminUser.id,
+          tenant_id: superAdminUser.tenant_id,
+          read: false,
+          data: { orgId: org.id, orgName: org.name },
+        });
+      }
+    } catch (notifErr: any) {
+      devLog.error('[StripeWebhook] Erro ao criar notificação in-app de cancelamento:', notifErr.message);
+    }
 
   } catch (error) {
     devLog.error('[Stripe Webhook] Error in handleSubscriptionDeleted:', error);
@@ -449,6 +511,7 @@ async function handleInvoicePaymentSucceeded(invoice: Stripe.Invoice) {
         subscription_status: 'active',
         payment_method_added: true,
         payment_failure_count: 0,
+        first_payment_failure_at: null,
         updated_at: new Date().toISOString()
       })
       .eq('stripe_subscription_id', invoice.subscription as string);
@@ -499,7 +562,7 @@ async function handleInvoicePaymentFailed(invoice: Stripe.Invoice) {
     // Buscar org atual para saber o count anterior
     const { data: org } = await supabase
       .from('organizations')
-      .select('id, name, payment_failure_count')
+      .select('id, name, payment_failure_count, first_payment_failure_at')
       .eq('stripe_subscription_id', invoice.subscription as string)
       .single();
 
@@ -513,11 +576,19 @@ async function handleInvoicePaymentFailed(invoice: Stripe.Invoice) {
     const amountBrl = ((invoice.amount_due || 0) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     const portalUrl = 'https://gerenciamentofotovoltaico.com.br/admin/assinaturas';
 
+    // first_payment_failure_at só é gravado na 1ª falha da sequência e nunca
+    // sobrescrito depois — é a base do prazo de 7 dias (diferente de
+    // last_payment_failure_at, que é atualizado a cada nova tentativa).
+    const firstFailureAt = org.first_payment_failure_at || new Date().toISOString();
+    const deadlineDate = new Date(new Date(firstFailureAt).getTime() + 7 * 24 * 60 * 60 * 1000);
+    const deadlineBrl = deadlineDate.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+
     const { error: updateError } = await supabase
       .from('organizations')
       .update({
         subscription_status: isSuspended ? 'suspended' : 'past_due',
         payment_failure_count: newCount,
+        first_payment_failure_at: firstFailureAt,
         last_payment_failure_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
       })
@@ -534,15 +605,15 @@ async function handleInvoicePaymentFailed(invoice: Stripe.Invoice) {
       let subject = '';
       let body = '';
 
-      if (newCount === 1) {
-        subject = 'Problema no pagamento da sua assinatura';
-        body = `<p>Olá,</p><p>A cobrança de <strong>${amountBrl}</strong> da assinatura de <strong>${org.name}</strong> não foi aprovada.</p><p>Por favor, <a href="${portalUrl}">atualize sua forma de pagamento</a> para evitar a interrupção do serviço. Faremos novas tentativas nos próximos dias.</p>`;
-      } else if (newCount === 2) {
-        subject = 'Segunda tentativa de cobrança falhou — ação necessária';
-        body = `<p>Olá,</p><p>A segunda tentativa de cobrança de <strong>${amountBrl}</strong> da assinatura de <strong>${org.name}</strong> também falhou.</p><p><strong>Atenção:</strong> na próxima falha o acesso ao painel será suspenso automaticamente. <a href="${portalUrl}">Atualize seu cartão agora</a>.</p>`;
-      } else {
+      if (isSuspended) {
         subject = 'Acesso suspenso por inadimplência';
         body = `<p>Olá,</p><p>Após ${newCount} tentativas sem sucesso, o acesso ao painel de <strong>${org.name}</strong> foi <strong>suspenso</strong>.</p><p>Para restaurar o acesso, <a href="${portalUrl}">atualize sua forma de pagamento</a>. O acesso será restaurado automaticamente após o pagamento ser aprovado.</p>`;
+      } else if (newCount === 1) {
+        subject = 'Problema no pagamento da sua assinatura';
+        body = `<p>Olá,</p><p>A cobrança de <strong>${amountBrl}</strong> da assinatura de <strong>${org.name}</strong> não foi aprovada.</p><p>Por favor, <a href="${portalUrl}">atualize sua forma de pagamento</a> para evitar a interrupção do serviço.</p><p><strong>Se o pagamento não for regularizado até ${deadlineBrl}, o acesso ao painel será suspenso automaticamente.</strong></p>`;
+      } else {
+        subject = 'Nova tentativa de cobrança falhou — ação necessária';
+        body = `<p>Olá,</p><p>A cobrança de <strong>${amountBrl}</strong> da assinatura de <strong>${org.name}</strong> falhou novamente (tentativa ${newCount}).</p><p><strong>Atenção:</strong> se o pagamento não for regularizado até <strong>${deadlineBrl}</strong>, o acesso ao painel será suspenso automaticamente. <a href="${portalUrl}">Atualize seu cartão agora</a>.</p>`;
       }
 
       await sendBillingSES(ownerEmail, subject, body);
