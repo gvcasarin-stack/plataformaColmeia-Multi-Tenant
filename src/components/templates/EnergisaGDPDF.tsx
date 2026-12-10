@@ -73,7 +73,7 @@ const s = StyleSheet.create({
     textAlign: 'center',
   },
   sheetLabel: { fontSize: 7, color: '#888888', marginBottom: 2 },
-  sig: { marginTop: 20, alignItems: 'center' },
+  sig: { marginTop: 40, alignItems: 'center' },
   sigLine: { width: 200, borderTopWidth: 1, borderColor: '#111111', marginBottom: 3 },
   sigText: { fontSize: 7, fontFamily: 'Helvetica-Bold' },
   docHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 6 },
@@ -568,6 +568,7 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
           <View style={s.docHeaderSpacer} />
         </View>
 
+        <View style={{ borderLeftWidth: B, borderRightWidth: B, borderColor: '#000000' }}>
         <View style={s.tbl}>
           <View style={s.row} wrap={false}>
             <Text style={[s.bar, w16(16)]}>1. IDENTIFICAÇÃO DA UNIDADE CONSUMIDORA - UC</Text>
@@ -618,6 +619,8 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
             <Text style={[s.lbl, w16(2), { textAlign: 'center' }]}>Tipo do Padrão:</Text>
             <Text style={[s.lbl, w16(4), { textAlign: 'center' }]}>Nível de tensão (V):</Text>
             <Text style={[s.lbl, w16(5), { textAlign: 'center', color: '#e00000', backgroundColor: '#F7F0DA' }]}>Potência Máxima Disponibilizada (kW):</Text>
+            <Text style={[s.val, w16(3)]}></Text>
+            <Text style={[s.val, w16(2)]}></Text>
           </View>
           <View style={s.row} wrap={false}>
             <Text style={[s.valc, w16(2)]}>{get('tipo_conexao').toUpperCase()}</Text>
@@ -662,10 +665,11 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
             </View>
             <View style={[w16(10), { flexDirection: 'column' }]}>
               <View style={s.row}>
-                {/* borderTop explícito: essa mini-tabela (FUSO/X/Y) não tem
-                    nada acima que feche a borda nas colunas X e Y, já que as
-                    linhas anteriores do formulário são mais estreitas. */}
-                <Text style={[s.lbl, { width: '30%', textAlign: 'center', borderTopWidth: B, borderColor: BC }]}>FUSO</Text>
+                {/* borderTop explícito somente em X/Y: a coluna FUSO já recebe a
+                    borda inferior da célula "Demanda Contratada (kWg)" logo acima,
+                    então repeti-la aqui duplicava a linha. X e Y não têm nada acima
+                    (linhas anteriores do formulário são mais estreitas) e precisam da borda própria. */}
+                <Text style={[s.lbl, { width: '30%', textAlign: 'center' }]}>FUSO</Text>
                 <Text style={[s.lbl, { width: '40%', textAlign: 'center', borderTopWidth: B, borderColor: BC }]}>X (LONG)</Text>
                 <Text style={[s.lbl, { width: '30%', textAlign: 'center', borderTopWidth: B, borderColor: BC }]}>Y (LAT)</Text>
               </View>
@@ -732,19 +736,20 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
             <Text style={[s.val, { width: '89.91%', minHeight: 40 }]}></Text>
           </View>
         </View>
+        </View>
         <Text style={s.v6Tag}>V6</Text>
 
         {/* Moldura fina (borda esquerda/direita) ao redor de toda a seção 2, igual ao
             artifact de referência ("section2-frame") — mesma espessura sutil (B) dos
             demais traços da tabela, estendendo até depois da assinatura. */}
         <View style={{ borderLeftWidth: B, borderRightWidth: B, borderColor: '#000000' }}>
-        <View style={s.tbl}>
+        <View style={[s.tbl, { borderLeftWidth: 0 }]}>
           <View style={s.row} wrap={false}>
-            <Text style={[s.bar, { width: '100%' }]}>2. CARACTERÍSTICAS DA GERAÇÃO DA UNIDADE CONSUMIDORA</Text>
+            <Text style={[s.bar, { width: '100%', borderRightWidth: 0 }]}>2. CARACTERÍSTICAS DA GERAÇÃO DA UNIDADE CONSUMIDORA</Text>
           </View>
         </View>
         <Text style={s.subhead}>Estrutura dos painéis utilizados na usina:</Text>
-        <View style={s.tbl}>
+        <View style={[s.tbl, { borderLeftWidth: 0 }]}>
           <View style={s.row} wrap={false}>
             <Text style={[s.hdrPlain, { width: '6%' }]}>N°</Text>
             <Text style={[s.hdrPlain, { width: '8%' }]}>Qtd.</Text>
@@ -752,7 +757,7 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
             <Text style={[s.hdrPlain, { width: '26%' }]}>Modelo dos painéis</Text>
             <Text style={[s.hdrPlain, { width: '14%' }]}>Área total do arranjo (M²)</Text>
             <Text style={[s.hdrPlain, { width: '12%' }]}>Potência (kW)</Text>
-            <Text style={[s.hdrPlain, { width: '12%' }]}>Subtotal (kW)</Text>
+            <Text style={[s.hdrPlain, { width: '12%', borderRightWidth: 0 }]}>Subtotal (kW)</Text>
           </View>
           {Array.from({ length: Math.max(modulosList.length, 5) }).map((_, i) => {
             const m = modulosList[i];
@@ -767,19 +772,19 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
                 <Text style={[s.valc, { width: '26%' }]}>{m?.modelo || ' '}</Text>
                 <Text style={[s.valc, { width: '14%' }]}>{m ? fmtBR(areaLinha) : ' '}</Text>
                 <Text style={[s.valc, { width: '12%' }]}>{m ? fmtBR(unitKw) : ' '}</Text>
-                <Text style={[s.valc, { width: '12%' }]}>{m ? fmtBR(unitKw * qty) : ' '}</Text>
+                <Text style={[s.valc, { width: '12%', borderRightWidth: 0 }]}>{m ? fmtBR(unitKw * qty) : ' '}</Text>
               </View>
             );
           })}
           <View style={s.row} wrap={false}>
             <Text style={[s.val, { width: '62%' }]}></Text>
             <Text style={[s.lbl, { width: '14%', textAlign: 'center' }]}>Área Total: {fmtBR(areaTotalArranjos)}m²</Text>
-            <Text style={[s.lbl, { width: '24%', textAlign: 'center' }]}>Potência Total (kW): {fmtBR(getTotalKwpFromModulos(projectData))}</Text>
+            <Text style={[s.lbl, { width: '24%', textAlign: 'center', borderRightWidth: 0 }]}>Potência Total (kW): {fmtBR(getTotalKwpFromModulos(projectData))}</Text>
           </View>
         </View>
 
         <Text style={s.subhead}>Estrutura do(s) inversor(es) utilizado(s) na usina:</Text>
-        <View style={s.tbl}>
+        <View style={[s.tbl, { borderLeftWidth: 0 }]}>
           <View style={s.row} wrap={false}>
             <Text style={[s.hdrPlain, { width: '6%' }]}>N°</Text>
             <Text style={[s.hdrPlain, { width: '8%' }]}>Qtd.</Text>
@@ -787,7 +792,7 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
             <Text style={[s.hdrPlain, { width: '26%' }]}>Modelo do(s) inversor(es)</Text>
             <Text style={[s.hdrPlain, { width: '13%' }]}>Potência (kW)</Text>
             <Text style={[s.hdrPlain, { width: '13%' }]}>Subtotal (kW)</Text>
-            <Text style={[s.hdrPlain, { width: '12%' }]}>Tensão nominal (V)</Text>
+            <Text style={[s.hdrPlain, { width: '12%', borderRightWidth: 0 }]}>Tensão nominal (V)</Text>
           </View>
           {Array.from({ length: Math.max(inversoresList.length, 5) }).map((_, i) => {
             const inv = inversoresList[i];
@@ -801,17 +806,17 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
                 <Text style={[s.valc, { width: '26%' }]}>{inv?.modelo || ' '}</Text>
                 <Text style={[s.valc, { width: '13%' }]}>{inv ? fmtBR(unitKw) : ' '}</Text>
                 <Text style={[s.valc, { width: '13%' }]}>{inv ? fmtBR(unitKw * qty) : ' '}</Text>
-                <Text style={[s.valc, { width: '12%' }]}>{inv?.tensao || ' '}</Text>
+                <Text style={[s.valc, { width: '12%', borderRightWidth: 0 }]}>{inv?.tensao || ' '}</Text>
               </View>
             );
           })}
           <View style={s.row} wrap={false}>
             <Text style={[s.val, { width: '75%' }]}></Text>
-            <Text style={[s.lbl, { width: '25%', textAlign: 'center' }]}>Potência Total (kW): {fmtBR(getTotalInversorKw(projectData))}</Text>
+            <Text style={[s.lbl, { width: '25%', textAlign: 'center', borderRightWidth: 0 }]}>Potência Total (kW): {fmtBR(getTotalInversorKw(projectData))}</Text>
           </View>
         </View>
 
-        <View style={[s.tbl, { marginTop: 10 }]}>
+        <View style={[s.tbl, { marginTop: 10, borderLeftWidth: 0 }]}>
           <View style={s.row} wrap={false}>
             <Text style={[s.bar, { width: '62%' }]}>NECESSITA DE AUTOTRAFO OU DE TRANSFORMADOR DE ACOPLAMENTO?</Text>
             <Text style={[s.redCell, { width: '14%' }]}>{get('necessita_autotrafo') || ' '}</Text>
@@ -825,7 +830,7 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
           </View>
         </View>
 
-        <View style={[s.tbl, { marginTop: 8 }]}>
+        <View style={[s.tbl, { marginTop: 8, borderLeftWidth: 0 }]}>
           <View style={s.row} wrap={false}>
             <Text style={[s.bar, { width: '62%' }]}>ATENDIMENTO COM TRAFO EXCLUSIVO (GRUPO &quot;A&quot; E CONSUMIDORES RURAIS)?</Text>
             <Text style={[s.redCell, { width: '14%' }]}>{get('atendimento_trafo_exclusivo') || ' '}</Text>
@@ -918,7 +923,7 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
           <View style={{ marginLeft: 60 }}>
             <Image src={imgUrl('/images/placa-energisa-memorial.png')} style={{ width: 110, height: 'auto' }} />
           </View>
-          <View style={{ flex: 1, alignItems: 'center', paddingLeft: '30%' }}>
+          <View style={{ flex: 1, alignItems: 'center', paddingLeft: '30%', marginTop: 40 }}>
             <View style={{ width: '47%', borderTopWidth: 1, borderColor: '#111111', marginBottom: 3 }} />
             <Text style={s.sigText}>Assinatura do Projetista</Text>
           </View>

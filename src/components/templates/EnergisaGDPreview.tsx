@@ -121,7 +121,7 @@ function DocHeader({ title, subtitle }: { title: string; subtitle: string }) {
 
 function SignatureBlock({ label }: { label: string }) {
   return (
-    <div style={{ marginTop: '24px', textAlign: 'center' }}>
+    <div style={{ marginTop: '48px', textAlign: 'center' }}>
       <div style={{ width: '260px', margin: '0 auto', borderTop: '1px solid #111' }} />
       <span style={{ fontSize: '8.5pt', fontWeight: 'bold' }}>{label}</span>
     </div>
@@ -540,6 +540,7 @@ export function EnergisaGDPreview({ projectData = {} }: EnergisaGDPreviewProps) 
         <div style={{ width: '88px' }} />
       </div>
 
+      <div style={{ borderLeft: '1px solid #000', borderRight: '1px solid #000' }}>
       <table style={{ ...T, tableLayout: 'fixed' }}>
         <colgroup>
           {Array.from({ length: 16 }).map((_, i) => <col key={i} style={{ width: '6.25%' }} />)}
@@ -592,6 +593,8 @@ export function EnergisaGDPreview({ projectData = {} }: EnergisaGDPreviewProps) 
             <td colSpan={2} style={{ ...LBL, textAlign: 'center' }}>Tipo do Padrão:</td>
             <td colSpan={4} style={{ ...LBL, textAlign: 'center' }}>Nível de tensão (V):</td>
             <td colSpan={5} style={{ ...LBL, textAlign: 'center', ...WARN, ...HL_YELLOW }}>Potência Máxima Disponibilizada (kW):</td>
+            <td colSpan={3} style={VAL}>&nbsp;</td>
+            <td colSpan={2} style={VAL}>&nbsp;</td>
           </tr>
           <tr>
             <td colSpan={2} style={VALC}>{get('tipo_conexao').toUpperCase()}</td>
@@ -686,6 +689,7 @@ export function EnergisaGDPreview({ projectData = {} }: EnergisaGDPreviewProps) 
           <tr><td style={{ ...LBL, textAlign: 'center', verticalAlign: 'top', width: '10.09%' }}>Observações:</td><td style={{ ...VAL, height: '58px', width: '89.91%' }}>&nbsp;</td></tr>
         </tbody>
       </table>
+      </div>
       <div style={V6_TAG}>V6</div>
 
       {/* Moldura fina (borda esquerda/direita) ao redor de toda a seção 2, igual ao
@@ -867,7 +871,7 @@ export function EnergisaGDPreview({ projectData = {} }: EnergisaGDPreviewProps) 
         <div style={{ marginLeft: '101px' }}>
           <img src="/images/placa-energisa-memorial.png" alt="Placa de Advertência Energisa" style={{ width: '192px', height: 'auto', display: 'block' }} />
         </div>
-        <div style={{ flex: 1, textAlign: 'center', paddingLeft: '30%' }}>
+        <div style={{ flex: 1, textAlign: 'center', paddingLeft: '30%', marginTop: '40px' }}>
           <div style={{ width: '47%', margin: '0 auto 3px auto', borderTop: '1px solid #111' }} />
           <span style={{ fontSize: '8.5pt', fontWeight: 'bold' }}>Assinatura do Projetista</span>
         </div>
