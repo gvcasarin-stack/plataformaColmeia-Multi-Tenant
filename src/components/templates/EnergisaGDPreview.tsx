@@ -541,7 +541,7 @@ export function EnergisaGDPreview({ projectData = {} }: EnergisaGDPreviewProps) 
       </div>
 
       <div style={{ borderLeft: '1px solid #000', borderRight: '1px solid #000' }}>
-      <table style={{ ...T, tableLayout: 'fixed' }}>
+      <table style={{ ...T, marginTop: 0, tableLayout: 'fixed' }}>
         <colgroup>
           {Array.from({ length: 16 }).map((_, i) => <col key={i} style={{ width: '6.25%' }} />)}
         </colgroup>

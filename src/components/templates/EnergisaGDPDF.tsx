@@ -569,7 +569,7 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
         </View>
 
         <View style={{ borderLeftWidth: B, borderRightWidth: B, borderColor: '#000000' }}>
-        <View style={s.tbl}>
+        <View style={[s.tbl, { marginTop: 0 }]}>
           <View style={s.row} wrap={false}>
             <Text style={[s.bar, w16(16)]}>1. IDENTIFICAÇÃO DA UNIDADE CONSUMIDORA - UC</Text>
           </View>
