@@ -3,6 +3,7 @@ import Stripe from 'stripe';
 import { SESClient, SendEmailCommand } from '@aws-sdk/client-ses';
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/service';
 import { devLog } from '@/lib/utils/productionLogger';
+import { billingEmailTemplate, formatSubscriptionStatus, formatStripeStatus } from '@/lib/services/billingEmailTemplates';
 
 const SUPERADMIN_EMAIL = 'atendimento@colmeiasolar.com';
 
@@ -96,7 +97,7 @@ export async function POST(request: NextRequest) {
       updated: 0,
       unchanged: 0,
       errors: 0,
-      details: [] as { name: string; old: string; new: string; stripeStatus: string }[],
+      details: [] as { name: string; old: string; new: string; stripeStatusRaw: string; note?: string }[],
       errorDetails: [] as { name: string; error: string }[],
       unchangedDetails: [] as { name: string; stripeStatus: string; cancelAtPeriodEnd: boolean; mappedTo: string }[],
     };
@@ -143,9 +144,10 @@ export async function POST(request: NextRequest) {
               name: org.name,
               old: org.subscription_status,
               new: newStatus,
-              stripeStatus: forcedByDeadline
-                ? `${subscription.status} (suspenso por prazo de 7 dias sem pagamento)`
-                : subscription.cancel_at_period_end ? `${subscription.status} (cancel_at_period_end)` : subscription.status,
+              stripeStatusRaw: subscription.status,
+              note: forcedByDeadline
+                ? 'suspenso por prazo de 7 dias sem pagamento'
+                : subscription.cancel_at_period_end ? 'mantém acesso até o fim do período já pago' : undefined,
             });
           }
 
@@ -175,7 +177,7 @@ export async function POST(request: NextRequest) {
             name: org.name,
             old: org.subscription_status,
             new: 'canceled',
-            stripeStatus: 'not_found',
+            stripeStatusRaw: 'not_found',
           });
         } else {
           devLog.error(`[SyncStripe] Erro ao processar ${org.name}:`, err.message);
@@ -195,7 +197,7 @@ export async function POST(request: NextRequest) {
     // alerta que faltava para percebermos quando o webhook perde um evento.
     if (results.updated > 0 || results.errors > 0) {
       const changesHtml = results.details
-        .map(d => `<li><strong>${d.name}</strong>: ${d.old} → ${d.new} (Stripe: ${d.stripeStatus})</li>`)
+        .map(d => `<li><strong>${d.name}</strong>: ${formatSubscriptionStatus(d.old)} → ${formatSubscriptionStatus(d.new)} (Stripe: ${formatStripeStatus(d.stripeStatusRaw)}${d.note ? ` — ${d.note}` : ''})</li>`)
         .join('');
       const errorsHtml = results.errorDetails
         .map(e => `<li><strong>${e.name}</strong>: ${e.error}</li>`)
@@ -203,10 +205,14 @@ export async function POST(request: NextRequest) {
 
       await sendSyncAlertEmail(
         `[Billing] Sincronização Stripe — ${results.updated} correção(ões)${results.errors > 0 ? `, ${results.errors} erro(s)` : ''}`,
-        `<p>A sincronização diária com a Stripe encontrou divergências entre o status real da assinatura e o nosso banco, e corrigiu automaticamente:</p>
-        ${changesHtml ? `<ul>${changesHtml}</ul>` : '<p>Nenhuma correção de status nesta rodada.</p>'}
-        ${errorsHtml ? `<p><strong>Erros ao processar:</strong></p><ul>${errorsHtml}</ul>` : ''}
-        <p><a href="https://gerenciamentofotovoltaico.com.br/admin/assinaturas">Ver painel de assinaturas</a></p>`
+        billingEmailTemplate({
+          heading: 'Sincronização diária com a Stripe',
+          bodyHtml: `<p>A sincronização diária com a Stripe encontrou divergências entre o status real da assinatura e o nosso banco, e corrigiu automaticamente:</p>
+          ${changesHtml ? `<ul>${changesHtml}</ul>` : '<p>Nenhuma correção de status nesta rodada.</p>'}
+          ${errorsHtml ? `<p><strong>Erros ao processar:</strong></p><ul>${errorsHtml}</ul>` : ''}`,
+          ctaUrl: 'https://gerenciamentofotovoltaico.com.br/admin/assinaturas',
+          ctaLabel: 'Ver painel de assinaturas',
+        })
       );
 
       try {
@@ -222,7 +228,7 @@ export async function POST(request: NextRequest) {
             category: 'system',
             priority: 'high',
             title: `[Billing] Sync Stripe corrigiu ${results.updated} tenant(s)`,
-            message: results.details.map(d => `${d.name}: ${d.old} → ${d.new}`).join('; ') || 'Ver detalhes no e-mail.',
+            message: results.details.map(d => `${d.name}: ${formatSubscriptionStatus(d.old)} → ${formatSubscriptionStatus(d.new)}`).join('; ') || 'Ver detalhes no e-mail.',
             user_id: superAdminUser.id,
             tenant_id: superAdminUser.tenant_id,
             read: false,

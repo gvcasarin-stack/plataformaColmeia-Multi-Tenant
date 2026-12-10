@@ -22,6 +22,7 @@ import Stripe from 'stripe';
 import { SESClient, SendEmailCommand } from '@aws-sdk/client-ses';
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/service';
 import { devLog } from '@/lib/utils/productionLogger';
+import { billingEmailTemplate } from '@/lib/services/billingEmailTemplates';
 
 const SUPERADMIN_EMAIL = 'atendimento@colmeiasolar.com';
 const SUPPORT_EMAIL = process.env.SES_SENDER_EMAIL || process.env.EMAIL_FROM || 'noreply@gerenciamentofotovoltaico.com.br';
@@ -410,7 +411,13 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
       await sendBillingSES(
         SUPERADMIN_EMAIL,
         '[Billing] Assinatura cancelada na Stripe, mas organização não encontrada',
-        `<p>A Stripe avisou o cancelamento da assinatura <strong>${subscription.id}</strong>, mas não encontramos nenhuma organização com esse <code>stripe_subscription_id</code> no banco. Verifique manualmente em /admin/assinaturas.</p>`
+        billingEmailTemplate({
+          heading: 'Organização não encontrada',
+          accentColor: '#ef4444',
+          bodyHtml: `<p>A Stripe avisou o cancelamento da assinatura <strong>${subscription.id}</strong>, mas não encontramos nenhuma organização com esse identificador no banco.</p>`,
+          ctaUrl: 'https://gerenciamentofotovoltaico.com.br/admin/assinaturas',
+          ctaLabel: 'Verificar no painel',
+        })
       );
       return;
     }
@@ -440,7 +447,11 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
       await sendBillingSES(
         ownerEmail,
         'Assinatura cancelada',
-        `<p>Olá,</p><p>A assinatura de <strong>${org.name}</strong> foi cancelada e o acesso ao painel foi encerrado.</p><p>Para reativar, entre em contato com nosso time ou assine novamente pelo portal.</p>`
+        billingEmailTemplate({
+          heading: 'Assinatura cancelada',
+          accentColor: '#ef4444',
+          bodyHtml: `<p>Olá,</p><p>A assinatura de <strong>${org.name}</strong> foi cancelada e o acesso ao painel foi encerrado.</p><p>Para reativar, entre em contato com nosso time ou assine novamente pelo portal.</p>`,
+        })
       );
     }
 
@@ -450,9 +461,15 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
     await sendBillingSES(
       SUPERADMIN_EMAIL,
       `[Billing] Assinatura cancelada — ${org.name}`,
-      `<p><strong>Tenant:</strong> ${org.name}<br/>
-      <strong>E-mail admin:</strong> ${ownerEmail || 'não encontrado'}<br/>
-      O acesso ao painel foi encerrado automaticamente.</p>`
+      billingEmailTemplate({
+        heading: 'Assinatura cancelada',
+        accentColor: '#ef4444',
+        bodyHtml: `<p><strong>Cliente:</strong> ${org.name}<br/>
+        <strong>E-mail do administrador:</strong> ${ownerEmail || 'não encontrado'}<br/>
+        O acesso ao painel foi encerrado automaticamente.</p>`,
+        ctaUrl: 'https://gerenciamentofotovoltaico.com.br/admin/assinaturas',
+        ctaLabel: 'Ver painel de assinaturas',
+      })
     );
 
     try {
@@ -529,7 +546,10 @@ async function handleInvoicePaymentSucceeded(invoice: Stripe.Invoice) {
         await sendBillingSES(
           ownerEmail,
           'Pagamento confirmado — acesso restaurado',
-          `<p>Olá,</p><p>O pagamento de <strong>${amountBrl}</strong> da assinatura de <strong>${org.name}</strong> foi confirmado com sucesso. Seu acesso está totalmente restaurado.</p><p>Obrigado por regularizar!</p>`
+          billingEmailTemplate({
+            heading: 'Pagamento confirmado',
+            bodyHtml: `<p>Olá,</p><p>O pagamento de <strong>${amountBrl}</strong> da assinatura de <strong>${org.name}</strong> foi confirmado com sucesso. Seu acesso está totalmente restaurado.</p><p>Obrigado por regularizar!</p>`,
+          })
         );
       }
     }
@@ -607,13 +627,31 @@ async function handleInvoicePaymentFailed(invoice: Stripe.Invoice) {
 
       if (isSuspended) {
         subject = 'Acesso suspenso por inadimplência';
-        body = `<p>Olá,</p><p>Após ${newCount} tentativas sem sucesso, o acesso ao painel de <strong>${org.name}</strong> foi <strong>suspenso</strong>.</p><p>Para restaurar o acesso, <a href="${portalUrl}">atualize sua forma de pagamento</a>. O acesso será restaurado automaticamente após o pagamento ser aprovado.</p>`;
+        body = billingEmailTemplate({
+          heading: 'Acesso suspenso por inadimplência',
+          accentColor: '#ef4444',
+          bodyHtml: `<p>Olá,</p><p>Após ${newCount} tentativas sem sucesso, o acesso ao painel de <strong>${org.name}</strong> foi <strong>suspenso</strong>.</p><p>Para restaurar o acesso, atualize sua forma de pagamento. O acesso será restaurado automaticamente após o pagamento ser aprovado.</p>`,
+          ctaUrl: portalUrl,
+          ctaLabel: 'Atualizar forma de pagamento',
+        });
       } else if (newCount === 1) {
         subject = 'Problema no pagamento da sua assinatura';
-        body = `<p>Olá,</p><p>A cobrança de <strong>${amountBrl}</strong> da assinatura de <strong>${org.name}</strong> não foi aprovada.</p><p>Por favor, <a href="${portalUrl}">atualize sua forma de pagamento</a> para evitar a interrupção do serviço.</p><p><strong>Se o pagamento não for regularizado até ${deadlineBrl}, o acesso ao painel será suspenso automaticamente.</strong></p>`;
+        body = billingEmailTemplate({
+          heading: 'Problema no pagamento',
+          accentColor: '#f59e0b',
+          bodyHtml: `<p>Olá,</p><p>A cobrança de <strong>${amountBrl}</strong> da assinatura de <strong>${org.name}</strong> não foi aprovada.</p><p>Por favor, atualize sua forma de pagamento para evitar a interrupção do serviço.</p><p><strong>Se o pagamento não for regularizado até ${deadlineBrl}, o acesso ao painel será suspenso automaticamente.</strong></p>`,
+          ctaUrl: portalUrl,
+          ctaLabel: 'Atualizar forma de pagamento',
+        });
       } else {
         subject = 'Nova tentativa de cobrança falhou — ação necessária';
-        body = `<p>Olá,</p><p>A cobrança de <strong>${amountBrl}</strong> da assinatura de <strong>${org.name}</strong> falhou novamente (tentativa ${newCount}).</p><p><strong>Atenção:</strong> se o pagamento não for regularizado até <strong>${deadlineBrl}</strong>, o acesso ao painel será suspenso automaticamente. <a href="${portalUrl}">Atualize seu cartão agora</a>.</p>`;
+        body = billingEmailTemplate({
+          heading: 'Nova tentativa de cobrança falhou',
+          accentColor: '#f59e0b',
+          bodyHtml: `<p>Olá,</p><p>A cobrança de <strong>${amountBrl}</strong> da assinatura de <strong>${org.name}</strong> falhou novamente (tentativa ${newCount}).</p><p><strong>Atenção:</strong> se o pagamento não for regularizado até <strong>${deadlineBrl}</strong>, o acesso ao painel será suspenso automaticamente.</p>`,
+          ctaUrl: portalUrl,
+          ctaLabel: 'Atualizar cartão agora',
+        });
       }
 
       await sendBillingSES(ownerEmail, subject, body);
@@ -623,11 +661,16 @@ async function handleInvoicePaymentFailed(invoice: Stripe.Invoice) {
     await sendBillingSES(
       SUPERADMIN_EMAIL,
       `[Billing] Falha de pagamento — ${org.name} (tentativa ${newCount})`,
-      `<p><strong>Tenant:</strong> ${org.name}<br/>
-      <strong>Tentativa nº:</strong> ${newCount}${isSuspended ? ' — <span style="color:red">SUSPENSO</span>' : ''}<br/>
-      <strong>Valor:</strong> ${amountBrl}<br/>
-      <strong>E-mail admin:</strong> ${ownerEmail || 'não encontrado'}<br/>
-      ${org.id ? `<a href="https://dashboard.stripe.com/customers/${invoice.customer}">Ver no Stripe</a>` : ''}</p>`
+      billingEmailTemplate({
+        heading: isSuspended ? 'Falha de pagamento — acesso suspenso' : 'Falha de pagamento',
+        accentColor: isSuspended ? '#ef4444' : '#f59e0b',
+        bodyHtml: `<p><strong>Cliente:</strong> ${org.name}<br/>
+        <strong>Tentativa nº:</strong> ${newCount}${isSuspended ? ' — <strong style="color:#ef4444">SUSPENSO</strong>' : ''}<br/>
+        <strong>Valor da cobrança:</strong> ${amountBrl}<br/>
+        <strong>E-mail do administrador:</strong> ${ownerEmail || 'não encontrado'}</p>`,
+        ctaUrl: `https://dashboard.stripe.com/customers/${invoice.customer}`,
+        ctaLabel: 'Ver cliente no Stripe',
+      })
     );
 
     // Notificações in-app para admins da tenant afetada
