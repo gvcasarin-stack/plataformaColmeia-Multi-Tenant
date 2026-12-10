@@ -111,7 +111,7 @@ export function PadraoEntradaEnergisaPDF({ projectData = {} }: PadraoEntradaEner
     return n > 0 ? n.toFixed(2).replace('.', ',') : '0,00';
   })();
   const owner = fv(projectData?.nomeClienteFinal, 'NOME DO PROPRIETÁRIO');
-  const endereco = fv(projectData?.endereco_local, 'ENDEREÇO DA OBRA');
+  const endereco = fv(projectData?.endereco_local, 'ENDEREÇO DA OBRA').toUpperCase();
   const cidade = fv(projectData?.client_city, 'Cidade');
   const uf = fv(projectData?.client_state, '');
   const cep = fv(projectData?.cliente_cep, '00.000-000');

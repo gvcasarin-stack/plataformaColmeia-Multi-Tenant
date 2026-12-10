@@ -55,6 +55,11 @@ const ESTADOS_BR = [
   { value: 'TO', label: 'Tocantins (TO)' },
 ];
 
+// Estados onde a Energisa opera — usado para restringir o seletor de Estado
+// quando a Distribuidora do projeto for Energisa, evitando mostrar estados
+// irrelevantes para essa distribuidora.
+const ESTADOS_ENERGISA = ['AC', 'MG', 'MS', 'MT', 'PB', 'PR', 'RJ', 'RO', 'SP', 'SE', 'TO'];
+
 type FieldType = 'text' | 'number' | 'select' | 'select_or_custom' | 'date' | 'image' | 'acervo_select' | 'default_with_custom' | 'strings_config' | 'cpfl_padrao_select';
 
 interface FieldDef {
@@ -386,6 +391,26 @@ function getCapacidadeCorrenteBasica(fields: Record<string, any>): string {
   return '';
 }
 
+// Sugere o disjuntor comercial mais próximo de 25% de margem de segurança
+// acima da corrente nominal informada (NBR 5410). 30 A e 60 A ficam de fora
+// da lista porque 32 A e 63 A são os valores realmente comerciais da série
+// padrão de disjuntores — em caso de empate na distância, prevalece o maior
+// valor (nunca arredonda para uma margem menor que a mais próxima possível).
+function sugerirDisjuntorComercial(correnteNominal: number): number | undefined {
+  const calc = correnteNominal * 1.25;
+  const vals = [10, 16, 20, 25, 32, 40, 50, 63, 70, 80, 100, 125, 150, 175, 200, 250];
+  let melhor: number | undefined;
+  let melhorDist = Infinity;
+  for (const v of vals) {
+    const dist = Math.abs(v - calc);
+    if (dist < melhorDist || (dist === melhorDist && melhor !== undefined && v > melhor)) {
+      melhor = v;
+      melhorDist = dist;
+    }
+  }
+  return melhor;
+}
+
 // Ponto único usado pelo campo "Nº de Hastes (Aterramento)" (Energisa GD):
 // monofásico/bifásico usam 1 haste, trifásico usa 3. Para qualquer outro
 // valor (inclusive vazio) retorna '' e o campo permanece em branco.
@@ -577,7 +602,7 @@ const FIELD_DEFINITIONS: FieldDef[] = [
   { key: 'inversores_entradas_por_mppt', label: 'Quantidade de entradas por MPPT', type: 'text', required: true, placeholder: 'Ex: 2', group: 'Inversores Fotovoltaicos' },
   { key: 'inversores_tipo_conexao_saida', label: 'Nº de Fases + Neutro + Terra', type: 'select', required: true, options: [{ value: 'F+F+T', label: 'F+F+T' }, { value: 'F+N+T', label: 'F+N+T' }, { value: '3F+N+T', label: '3F+N+T' }], group: 'Inversores Fotovoltaicos' },
   { key: 'tipo_conexao_rede_ca', label: 'Tipo de Conexão', type: 'select', required: true, options: [{ value: 'Monofásico', label: 'Monofásico' }, { value: 'Trifásico', label: 'Trifásico' }], group: 'Inversores Fotovoltaicos' },
-  { key: 'disjuntor_ca_corrente_a', label: 'Disjuntor CA de Proteção — Corrente (A)', type: 'default_with_custom', required: true, suffix: 'A', options: [{ value: '10', label: '10 A' }, { value: '16', label: '16 A' }, { value: '20', label: '20 A' }, { value: '25', label: '25 A' }, { value: '30', label: '30 A' }, { value: '32', label: '32 A' }, { value: '40', label: '40 A' }, { value: '50', label: '50 A' }, { value: '60', label: '60 A' }, { value: '63', label: '63 A' }, { value: '70', label: '70 A' }, { value: '80', label: '80 A' }, { value: '100', label: '100 A' }, { value: '125', label: '125 A' }, { value: '150', label: '150 A' }, { value: '175', label: '175 A' }, { value: '200', label: '200 A' }, { value: '250', label: '250 A' }], defaultValue: (fields) => { const i = parseFloat(String(fields.inversores_corrente_nominal || '0')); if (i <= 0) return ''; const calc = i * 1.25; const values = [10, 16, 20, 25, 30, 32, 40, 50, 60, 63, 70, 80, 100, 125, 150, 175, 200, 250]; const nearest = [...values].reverse().find(v => v <= calc); return nearest !== undefined ? String(nearest) : String(values[0]); }, group: 'Inversores Fotovoltaicos', help: 'Calculado automaticamente como 1,25x a corrente nominal do inversor, arredondado para o disjuntor comercial mais próximo.' },
+  { key: 'disjuntor_ca_corrente_a', label: 'Disjuntor CA de Proteção — Corrente (A)', type: 'default_with_custom', required: true, suffix: 'A', options: [{ value: '10', label: '10 A' }, { value: '16', label: '16 A' }, { value: '20', label: '20 A' }, { value: '25', label: '25 A' }, { value: '30', label: '30 A' }, { value: '32', label: '32 A' }, { value: '40', label: '40 A' }, { value: '50', label: '50 A' }, { value: '60', label: '60 A' }, { value: '63', label: '63 A' }, { value: '70', label: '70 A' }, { value: '80', label: '80 A' }, { value: '100', label: '100 A' }, { value: '125', label: '125 A' }, { value: '150', label: '150 A' }, { value: '175', label: '175 A' }, { value: '200', label: '200 A' }, { value: '250', label: '250 A' }], defaultValue: (fields) => { const i = parseFloat(String(fields.inversores_corrente_nominal || '0')); if (i <= 0) return ''; const nearest = sugerirDisjuntorComercial(i); return nearest !== undefined ? String(nearest) : ''; }, group: 'Inversores Fotovoltaicos', help: 'Calculado automaticamente como 1,25x a corrente nominal do inversor, arredondado para o disjuntor comercial mais próximo.' },
   { key: 'disjuntor_ca_polos', label: 'Disjuntor CA de Proteção — Nº de Polos', type: 'select', required: true, options: [{ value: '1', label: '1' }, { value: '2', label: '2' }, { value: '3', label: '3' }], group: 'Inversores Fotovoltaicos' },
   { key: 'inversores_fator_potencia', label: 'Fator de Potência', type: 'default_with_custom', required: true, defaultValue: '1 (Ajustável)', group: 'Inversores Fotovoltaicos' },
   { key: 'inversores_rendimento', label: 'Eficiência máxima (%)', type: 'default_with_custom', required: true, suffix: '%', defaultValue: '97,60', group: 'Inversores Fotovoltaicos' },
@@ -1834,6 +1859,11 @@ export function ConferirInformacoesModal({ open, onClose, fields, onSave, projec
           ? field.options?.filter(opt => ['20', '30', '40'].includes(opt.value))
           : field.key === 'cabo_cc_fator_temperatura' && localFields.cabo_cc_metodo_instalacao === 'C3'
           ? field.options?.filter(opt => ['20', '30', '40'].includes(opt.value))
+          // Estado (UF) do cliente — restringe aos estados onde a Energisa opera
+          // quando essa for a Distribuidora do projeto, pra não mostrar os
+          // demais estados do Brasil sem relevância nenhuma pra esse cadastro.
+          : field.key === 'client_state' && String(localFields.distribuidora || '').toLowerCase().includes('energisa')
+          ? field.options?.filter(opt => ESTADOS_ENERGISA.includes(opt.value))
           : field.options;
       return (
         <Select

@@ -182,7 +182,7 @@ export function PlantaSituacaoA4PDF({ projectData }: PlantaSituacaoA4PDFProps) {
     : null;
 
   const clientName = String(pd.nomeClienteFinal || '');
-  const address    = String(pd.endereco_local || '');
+  const address    = String(pd.endereco_local || '').toUpperCase();
   const uc         = String(pd.conta_contrato || pd.numero_uc || '');
   const respNome   = String(pd.responsavel_nome || '');
   const respCft    = String(pd.responsavel_registro || '');

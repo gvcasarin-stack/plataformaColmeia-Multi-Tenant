@@ -1,5 +1,10 @@
-import { Document, Page, Text, View, Image, StyleSheet } from '@react-pdf/renderer';
+import { Document, Page, Text, View, Image, StyleSheet, Font } from '@react-pdf/renderer';
 import { getAllModulos, getAllInversores, getTotalKwpFromModulos, getTotalInversorKw, fmtBR } from '@/lib/utils/equipmentParser';
+
+// Desliga a hifenização padrão (dicionário em inglês) do react-pdf, que
+// quebrava palavras longas em português no meio (ex.: "Dis-tribuidora") —
+// agora a palavra inteira pula para a linha seguinte quando não couber.
+Font.registerHyphenationCallback(word => [word]);
 
 interface FormularioRegistroANEELPDFProps {
   projectData?: Record<string, any>;
@@ -175,12 +180,14 @@ export function FormularioRegistroANEELPDF({ projectData = {} }: FormularioRegis
           <Row label="Data da implantação da unidade geradora:" value={dataOperacao} />
           <Row label="Data da conexão da unidade geradora na Distribuidora:" value={dataOperacao} />
 
-          <Text style={s.subhead}>Preencha os próximos dados somente se a usina possuir Outorga ou Registro.{'\n'}Se não aplicável, mantenha os campos vazios:</Text>
-          <Row label="CEG do empreendimento - GGG.FF.UF.999999-9.VV:" value="" empty />
-          <Row label="Nome da Usina:" value="" empty />
-          <Row label="Tipo do Ato de Outorga ou Registro:" value="" empty />
-          <Row label="Número do Ato de Outorga ou Registro:" value="" empty />
-          <Row label="Ano do Ato de Outorga ou Registro:" value="" empty />
+          <View wrap={false}>
+            <Text style={s.subhead}>Preencha os próximos dados somente se a usina possuir Outorga ou Registro.{'\n'}Se não aplicável, mantenha os campos vazios:</Text>
+            <Row label="CEG do empreendimento - GGG.FF.UF.999999-9.VV:" value="" empty />
+            <Row label="Nome da Usina:" value="" empty />
+            <Row label="Tipo do Ato de Outorga ou Registro:" value="" empty />
+            <Row label="Número do Ato de Outorga ou Registro:" value="" empty />
+            <Row label="Ano do Ato de Outorga ou Registro:" value="" empty />
+          </View>
         </View>
       </Page>
     </Document>

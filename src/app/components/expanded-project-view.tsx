@@ -1497,6 +1497,33 @@ export const ExpandedProjectView = ({
     }
   };
 
+  // Grava no projeto a distribuidora selecionada em "Gerar Projeto", quando o
+  // usuário confirma explicitamente que quer atualizar o cadastro (botão do
+  // aviso de divergência). Sem isso, a seleção do seletor é só de tela — não
+  // persiste e volta a refletir project.distribuidora a cada remontagem/
+  // atualização de página, o que gerava a confusão relatada.
+  const handleSyncDistribuidoraProjeto = async () => {
+    try {
+      const resp = await fetch(`/api/projects/${project.id}/conferir-info`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fields: { distribuidora: selectedDistribuidoraGerarProjeto } }),
+      });
+      const result = await resp.json();
+      if (!result.success) {
+        toast({ title: "Erro ao atualizar distribuidora", description: result.error || 'Tente novamente.', variant: "destructive" });
+        return;
+      }
+      setGerarProjetoFields(prev => ({ ...prev, distribuidora: selectedDistribuidoraGerarProjeto }));
+      setEditedProject(prev => ({ ...prev, distribuidora: selectedDistribuidoraGerarProjeto }));
+      await onUpdate({ id: project.id, timelineEvents, distribuidora: selectedDistribuidoraGerarProjeto });
+      toast({ title: "Distribuidora do projeto atualizada", description: `O projeto agora está cadastrado como ${selectedDistribuidoraGerarProjeto}.` });
+    } catch (error) {
+      devLog.error('[GerarProjeto] Erro ao atualizar distribuidora do projeto:', error);
+      toast({ title: "Erro ao atualizar distribuidora", description: 'Tente novamente.', variant: "destructive" });
+    }
+  };
+
   const handleSaveSetup = async (data: SetupProjetoData) => {
     const resp = await fetch(`/api/projects/${project.id}/setup`, {
       method: 'PUT',
@@ -2943,6 +2970,20 @@ export const ExpandedProjectView = ({
                             <SelectItem value="Energisa" disabled={!canGerarProjeto}>Energisa</SelectItem>
                           </SelectContent>
                         </Select>
+                        {selectedDistribuidoraGerarProjeto !== normalizeDistribuidoraGrupo(project.distribuidora || '') && (
+                          <div className="mt-2 rounded-md border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+                            <p>
+                              Pré-visualizando documentos de <strong>{selectedDistribuidoraGerarProjeto}</strong> — o projeto está cadastrado como <strong>{normalizeDistribuidoraGrupo(project.distribuidora || '') || 'não definida'}</strong>. Essa seleção não é salva automaticamente.
+                            </p>
+                            <button
+                              type="button"
+                              onClick={handleSyncDistribuidoraProjeto}
+                              className="mt-1.5 font-medium underline underline-offset-2 hover:text-amber-900 dark:hover:text-amber-200"
+                            >
+                              Atualizar distribuidora do projeto para {selectedDistribuidoraGerarProjeto}
+                            </button>
+                          </div>
+                        )}
                       </div>
 
                       <div className="flex flex-col gap-3">

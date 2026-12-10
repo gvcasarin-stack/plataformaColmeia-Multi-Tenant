@@ -175,6 +175,31 @@ function parseMesAno(raw: string): { mes: string; ano: string } {
   return { mes: '', ano: '' };
 }
 
+// Contatos da seção "5. CONTATOS NA DISTRIBUIDORA" — variam por UF da UC
+// (client_state), já que cada regional da Energisa tem seu próprio canal de
+// atendimento para projetos de geração distribuída.
+type ContatoEnergisa = { empresa: string; telefone: string; email: string; responsavel: string; linkGisa: string };
+
+const CONTATOS_ENERGISA_POR_UF: Record<string, ContatoEnergisa> = {
+  AC: { empresa: 'Energisa Acre', telefone: '(68) 99250-6039', email: 'projetosterceirosac@energisa.com.br', responsavel: 'DCMD/COPC', linkGisa: '(68) 9 9233-0341' },
+  MG: { empresa: 'Energisa Minas Rio', telefone: '0800-032-5454', email: 'microgeracao.emr@energisa.com.br', responsavel: 'DCMD/COPE', linkGisa: 'https://l.ead.me/bbThiX' },
+  RJ: { empresa: 'Energisa Minas Rio', telefone: '0800-032-5454', email: 'microgeracao.emr@energisa.com.br', responsavel: 'DCMD/COPE', linkGisa: 'https://l.ead.me/bbThiX' },
+  MS: { empresa: 'Energisa Mato Grosso do Sul', telefone: '(67) 3398-5057', email: 'projetosparticulares.ems@energisa.com.br', responsavel: 'DCMD/SPRO', linkGisa: '(67) 3398-5057' },
+  MT: { empresa: 'Energisa Mato Grosso', telefone: '(65) 3926-5647', email: 'gd.analisetecnicaemt@energisa.com.br', responsavel: 'DCMD/GD', linkGisa: 'https://l.ead.me/bbThiX' },
+  PB: { empresa: 'Energisa Paraíba', telefone: '(83) 2106-7241', email: 'projetos.pb@energisa.com.br', responsavel: 'DCMD/COPC', linkGisa: '(83) 9135-5540' },
+  PR: { empresa: 'Energisa Sul Sudeste', telefone: '(18) 3902-3500', email: 'geracaodistribuida.ess@energisa.com.br', responsavel: 'DPCM/COPC', linkGisa: 'https://api.whatsapp.com/send?phone=5518991203365' },
+  SP: { empresa: 'Energisa Sul Sudeste', telefone: '(18) 3902-3500', email: 'geracaodistribuida.ess@energisa.com.br', responsavel: 'DPCM/COPC', linkGisa: 'https://api.whatsapp.com/send?phone=5518991203365' },
+  RO: { empresa: 'Energisa Rondônia', telefone: '(69) 98406-9603', email: 'projetos.ero@energisa.com.br', responsavel: 'DCMD/COPC', linkGisa: 'https://l.ead.me/bbThiX' },
+  SE: { empresa: 'Energisa Sergipe', telefone: '(79) 2106-1563', email: 'projetos.se@energisa.com.br', responsavel: 'DCMD/COPC', linkGisa: 'https://l.ead.me/bbThiX' },
+  TO: { empresa: 'Energisa Tocantins', telefone: '(63) 3219-5094', email: 'geracaodistribuida.eto@energisa.com.br', responsavel: 'DCMD/COPC', linkGisa: 'https://l.ead.me/bbThiX' },
+};
+
+const CONTATO_ENERGISA_PADRAO: ContatoEnergisa = CONTATOS_ENERGISA_POR_UF.TO;
+
+function getContatoEnergisa(uf: string): ContatoEnergisa {
+  return CONTATOS_ENERGISA_POR_UF[String(uf || '').toUpperCase()] || CONTATO_ENERGISA_PADRAO;
+}
+
 function buildChecklistSecoes(isPessoaJuridica: boolean): { titulo: string; itens: [string, string][] }[] {
   return [
     {
@@ -345,19 +370,19 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
           </View>
           <View style={s.row} wrap={false}>
             <Text style={[s.lblGray, w(2)]}>Empresa</Text>
-            <Text style={[s.valc, w(10)]}>Energisa</Text>
+            <Text style={[s.valc, w(10)]}>{getContatoEnergisa(get('client_state')).empresa}</Text>
           </View>
           <View style={s.row} wrap={false}>
             <Text style={[s.lblGray, w(2)]}>Telefone</Text>
-            <Text style={[s.valc, w(3)]}>0800 728 2891</Text>
+            <Text style={[s.valc, w(3)]}>{getContatoEnergisa(get('client_state')).telefone}</Text>
             <Text style={[s.lbl, w(2)]}>E-mail:</Text>
-            <Text style={[s.val, w(5)]}>geracaodistribuida.eto@energisa.com.br</Text>
+            <Text style={[s.val, w(5)]}>{getContatoEnergisa(get('client_state')).email}</Text>
           </View>
           <View style={s.row} wrap={false}>
             <Text style={[s.lbl, w(3)]}>Responsável/Área:</Text>
-            <Text style={[s.valc, w(2)]}>DCMD/COPC</Text>
+            <Text style={[s.valc, w(2)]}>{getContatoEnergisa(get('client_state')).responsavel}</Text>
             <Text style={[s.lblGray, w(2), { textAlign: 'center' }]}>LINK GISA</Text>
-            <Text style={[s.valc, w(5)]}>https://l.ead.me/bbThiX</Text>
+            <Text style={[s.valc, w(5)]}>{getContatoEnergisa(get('client_state')).linkGisa}</Text>
           </View>
 
           <View style={s.row} wrap={false}>
@@ -995,7 +1020,7 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
 
             <View style={{ position: 'relative', width: '64%', marginLeft: '30%' }}>
               <Image src={imgUrl('/images/unifilar-energisa.png')} style={{ width: '100%', height: 'auto' }} />
-              <Text style={{ position: 'absolute', top: '21%', left: '1.5%', fontSize: 8, fontFamily: 'Helvetica-Bold' }}>13,8 kV</Text>
+              <Text style={{ position: 'absolute', top: '21%', left: '1.5%', fontSize: 8, fontFamily: 'Helvetica-Bold' }}>{get('tensao_atendimento') ? `${get('tensao_atendimento')}V` : ''}</Text>
               <Text style={{ position: 'absolute', top: '15%', left: '47%', fontSize: 8, fontFamily: 'Helvetica-Bold' }}>{get('disjuntor_corrente_a') ? `${get('disjuntor_corrente_a')}A` : ''}</Text>
               <Text style={{ position: 'absolute', top: '18%', left: '88%', fontSize: 8, fontFamily: 'Helvetica-Bold' }}>{get('disjuntor_quadro_ca_corrente_a') ? `${get('disjuntor_quadro_ca_corrente_a')}A` : ''}</Text>
               <Text style={{ position: 'absolute', top: '33%', left: '84%', fontSize: 8, fontFamily: 'Helvetica-Bold' }}>{get('dps_ca_ka') ? `${get('dps_ca_ka')}kA` : ''}</Text>

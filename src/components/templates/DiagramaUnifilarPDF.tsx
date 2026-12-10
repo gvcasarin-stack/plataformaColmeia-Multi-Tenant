@@ -271,7 +271,7 @@ export function DiagramaUnifilarPDF({ projectData, placaAdvertencia }: DiagramaU
   const caboQuadroCA = fv(pd.cabo_quadro_ca_secao_mm2, caboCA);
 
   const owner      = fv(pd.nomeClienteFinal,    'NOME DO PROPRIETARIO');
-  const endereco   = fv(pd.endereco_local,       'ENDERECO DA OBRA');
+  const endereco   = fv(pd.endereco_local,       'ENDERECO DA OBRA').toUpperCase();
   const cidade     = fv(pd.client_city,          'Cidade');
   const uf         = fv(pd.client_state,         '');
   const cep        = fv(pd.cliente_cep,          '00.000-000');

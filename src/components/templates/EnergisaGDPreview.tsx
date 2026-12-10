@@ -70,6 +70,31 @@ function parseMesAno(raw: string): { mes: string; ano: string } {
   return { mes: '', ano: '' };
 }
 
+// Contatos da seção "5. CONTATOS NA DISTRIBUIDORA" — variam por UF da UC
+// (client_state), já que cada regional da Energisa tem seu próprio canal de
+// atendimento para projetos de geração distribuída.
+type ContatoEnergisa = { empresa: string; telefone: string; email: string; responsavel: string; linkGisa: string };
+
+const CONTATOS_ENERGISA_POR_UF: Record<string, ContatoEnergisa> = {
+  AC: { empresa: 'Energisa Acre', telefone: '(68) 99250-6039', email: 'projetosterceirosac@energisa.com.br', responsavel: 'DCMD/COPC', linkGisa: '(68) 9 9233-0341' },
+  MG: { empresa: 'Energisa Minas Rio', telefone: '0800-032-5454', email: 'microgeracao.emr@energisa.com.br', responsavel: 'DCMD/COPE', linkGisa: 'https://l.ead.me/bbThiX' },
+  RJ: { empresa: 'Energisa Minas Rio', telefone: '0800-032-5454', email: 'microgeracao.emr@energisa.com.br', responsavel: 'DCMD/COPE', linkGisa: 'https://l.ead.me/bbThiX' },
+  MS: { empresa: 'Energisa Mato Grosso do Sul', telefone: '(67) 3398-5057', email: 'projetosparticulares.ems@energisa.com.br', responsavel: 'DCMD/SPRO', linkGisa: '(67) 3398-5057' },
+  MT: { empresa: 'Energisa Mato Grosso', telefone: '(65) 3926-5647', email: 'gd.analisetecnicaemt@energisa.com.br', responsavel: 'DCMD/GD', linkGisa: 'https://l.ead.me/bbThiX' },
+  PB: { empresa: 'Energisa Paraíba', telefone: '(83) 2106-7241', email: 'projetos.pb@energisa.com.br', responsavel: 'DCMD/COPC', linkGisa: '(83) 9135-5540' },
+  PR: { empresa: 'Energisa Sul Sudeste', telefone: '(18) 3902-3500', email: 'geracaodistribuida.ess@energisa.com.br', responsavel: 'DPCM/COPC', linkGisa: 'https://api.whatsapp.com/send?phone=5518991203365' },
+  SP: { empresa: 'Energisa Sul Sudeste', telefone: '(18) 3902-3500', email: 'geracaodistribuida.ess@energisa.com.br', responsavel: 'DPCM/COPC', linkGisa: 'https://api.whatsapp.com/send?phone=5518991203365' },
+  RO: { empresa: 'Energisa Rondônia', telefone: '(69) 98406-9603', email: 'projetos.ero@energisa.com.br', responsavel: 'DCMD/COPC', linkGisa: 'https://l.ead.me/bbThiX' },
+  SE: { empresa: 'Energisa Sergipe', telefone: '(79) 2106-1563', email: 'projetos.se@energisa.com.br', responsavel: 'DCMD/COPC', linkGisa: 'https://l.ead.me/bbThiX' },
+  TO: { empresa: 'Energisa Tocantins', telefone: '(63) 3219-5094', email: 'geracaodistribuida.eto@energisa.com.br', responsavel: 'DCMD/COPC', linkGisa: 'https://l.ead.me/bbThiX' },
+};
+
+const CONTATO_ENERGISA_PADRAO: ContatoEnergisa = CONTATOS_ENERGISA_POR_UF.TO;
+
+function getContatoEnergisa(uf: string): ContatoEnergisa {
+  return CONTATOS_ENERGISA_POR_UF[String(uf || '').toUpperCase()] || CONTATO_ENERGISA_PADRAO;
+}
+
 function SheetLabel({ n }: { n: number }) {
   return (
     <div style={{ fontSize: '8pt', color: '#888', marginTop: '28px', marginBottom: '2px' }}>
@@ -180,7 +205,10 @@ export function EnergisaGDPreview({ projectData = {} }: EnergisaGDPreviewProps) 
       const { EnergisaGDPDF } = await import('./EnergisaGDPDF');
       const React = await import('react');
       const clientName = projectData?.nomeClienteFinal || 'projeto';
-      const filename = `Formulário GD Energisa - ${clientName}.pdf`;
+      const ucNumero = projectData?.conta_contrato;
+      const filename = ucNumero
+        ? `${clientName}_UC_${ucNumero}.pdf`
+        : `Formulário GD Energisa - ${clientName}.pdf`;
       const blob = await pdf(
         React.createElement(EnergisaGDPDF, { projectData })
       ).toBlob();
@@ -308,19 +336,19 @@ export function EnergisaGDPreview({ projectData = {} }: EnergisaGDPreviewProps) 
           <tr><td colSpan={12} style={BAR}>5. CONTATOS NA DISTRIBUIDORA</td></tr>
           <tr>
             <td colSpan={2} style={{ ...LBL, backgroundColor: '#d9d9d9' }}>Empresa</td>
-            <td colSpan={10} style={VALC}>Energisa</td>
+            <td colSpan={10} style={VALC}>{getContatoEnergisa(get('client_state')).empresa}</td>
           </tr>
           <tr>
             <td colSpan={2} style={{ ...LBL, backgroundColor: '#d9d9d9' }}>Telefone</td>
-            <td colSpan={3} style={VALC}>0800 728 2891</td>
+            <td colSpan={3} style={VALC}>{getContatoEnergisa(get('client_state')).telefone}</td>
             <td colSpan={2} style={LBL}>E-mail:</td>
-            <td colSpan={5} style={VAL}>geracaodistribuida.eto@energisa.com.br</td>
+            <td colSpan={5} style={VAL}>{getContatoEnergisa(get('client_state')).email}</td>
           </tr>
           <tr>
             <td colSpan={3} style={LBL}>Responsável/Área:</td>
-            <td colSpan={2} style={VALC}>DCMD/COPC</td>
+            <td colSpan={2} style={VALC}>{getContatoEnergisa(get('client_state')).responsavel}</td>
             <td colSpan={2} style={{ ...LBL, textAlign: 'center', backgroundColor: '#d9d9d9' }}>LINK GISA</td>
-            <td colSpan={5} style={VALC}>https://l.ead.me/bbThiX</td>
+            <td colSpan={5} style={VALC}>{getContatoEnergisa(get('client_state')).linkGisa}</td>
           </tr>
 
           <tr><td colSpan={12} style={BAR}>6. DADOS DO RESPONSÁVEL TÉCNICO:</td></tr>
@@ -922,7 +950,7 @@ export function EnergisaGDPreview({ projectData = {} }: EnergisaGDPreviewProps) 
 
           <div style={{ position: 'relative', width: '63.8%', marginLeft: '25%', marginTop: 0 }}>
             <img src="/images/unifilar-energisa.png" alt="Diagrama Unifilar Energisa" style={{ width: '100%', height: 'auto', display: 'block' }} />
-            <span style={{ position: 'absolute', top: '21%', left: '1.5%', fontSize: '10px', fontWeight: 700, color: '#000' }}>13,8 kV</span>
+            <span style={{ position: 'absolute', top: '21%', left: '1.5%', fontSize: '10px', fontWeight: 700, color: '#000' }}>{get('tensao_atendimento') ? `${get('tensao_atendimento')}V` : ''}</span>
             <span style={{ position: 'absolute', top: '15%', left: '47%', fontSize: '10px', fontWeight: 700, color: '#000' }}>{get('disjuntor_corrente_a') ? `${get('disjuntor_corrente_a')}A` : ''}</span>
             <span style={{ position: 'absolute', top: '18%', left: '88%', fontSize: '10px', fontWeight: 700, color: '#000' }}>{get('disjuntor_quadro_ca_corrente_a') ? `${get('disjuntor_quadro_ca_corrente_a')}A` : ''}</span>
             <span style={{ position: 'absolute', top: '33%', left: '84%', fontSize: '10px', fontWeight: 700, color: '#000' }}>{get('dps_ca_ka') ? `${get('dps_ca_ka')}kA` : ''}</span>

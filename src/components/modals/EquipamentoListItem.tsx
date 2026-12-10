@@ -29,6 +29,26 @@ function s2s(v: string | null | undefined): string {
   return v || '';
 }
 
+// Sugere o disjuntor comercial mais próximo de 25% de margem de segurança
+// acima da corrente nominal informada (NBR 5410). 30 A e 60 A ficam de fora
+// da lista porque 32 A e 63 A são os valores realmente comerciais da série
+// padrão de disjuntores — em caso de empate na distância, prevalece o maior
+// valor (nunca arredonda para uma margem menor que a mais próxima possível).
+function sugerirDisjuntorComercial(correnteNominal: number): number | undefined {
+  const calc = correnteNominal * 1.25;
+  const vals = [10, 16, 20, 25, 32, 40, 50, 63, 70, 80, 100, 125, 150, 175, 200, 250];
+  let melhor: number | undefined;
+  let melhorDist = Infinity;
+  for (const v of vals) {
+    const dist = Math.abs(v - calc);
+    if (dist < melhorDist || (dist === melhorDist && melhor !== undefined && v > melhor)) {
+      melhor = v;
+      melhorDist = dist;
+    }
+  }
+  return melhor;
+}
+
 // Campo texto com sufixo opcional — corrige borda quando não há sufixo
 function Field({
   label, value, onChange, suffix, placeholder,
@@ -401,9 +421,7 @@ export function EquipamentoListItem(props: Props) {
     if (inv.disjuntor_ca_corrente_a) return;
     const corr = parseFloat(String(inv.corrente_nominal || '').replace(',', '.'));
     if (isNaN(corr) || corr <= 0) return;
-    const calc = corr * 1.25;
-    const vals = [10, 16, 20, 25, 30, 32, 40, 50, 60, 63, 70, 80, 100, 125, 150, 175, 200, 250];
-    const nearest = [...vals].reverse().find(v => v <= calc);
+    const nearest = sugerirDisjuntorComercial(corr);
     if (nearest !== undefined) updateField('disjuntor_ca_corrente_a', String(nearest));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [invCorrNominal]);
@@ -484,6 +502,36 @@ export function EquipamentoListItem(props: Props) {
     updateField('cabo_ca_secao_fase_mm2', sugestao);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [invIsolacaoCa, invMaterialCaboCa, invMetodoCa, invTipoConexaoCa, invFatorTempCa, invFatorAgrupCa, invDisjCorrenteCa]);
+
+  // Sugere as Seções dos condutores Neutro e Terra (CA) a partir da Seção do
+  // condutor Fase, quando ainda estiverem vazias: o Neutro sempre acompanha a
+  // seção da Fase; o Terra acompanha a Fase até 35 mm² e, acima disso, pode
+  // ser a metade da Fase (arredondada para a bitola comercial imediatamente
+  // superior). Preenche só uma vez (campos vazios) — depois o usuário pode
+  // alterar livremente, como os demais campos sugeridos do formulário. As
+  // duas atualizações são aplicadas num único onUpdate para não se
+  // sobrescreverem uma à outra.
+  useEffect(() => {
+    if (tipo !== 'inversor') return;
+    const inv = props.item as InversorItem;
+    const faseNum = parseFloat(String(invSecaoFaseCa || '').replace(',', '.'));
+    if (isNaN(faseNum) || faseNum <= 0) return;
+
+    const needNeutro = !inv.cabo_ca_secao_neutro_mm2;
+    const needTerra = !inv.cabo_ca_secao_terra_mm2;
+    if (!needNeutro && !needTerra) return;
+
+    const updates: Partial<InversorItem> = {};
+    if (needNeutro) updates.cabo_ca_secao_neutro_mm2 = invSecaoFaseCa as string;
+    if (needTerra) {
+      updates.cabo_ca_secao_terra_mm2 = faseNum <= 35
+        ? (invSecaoFaseCa as string)
+        : (BITOLA_CA_OPTIONS.find(o => parseFloat(o.value.replace(',', '.')) >= faseNum / 2)?.value
+            ?? BITOLA_CA_OPTIONS[BITOLA_CA_OPTIONS.length - 1].value);
+    }
+    (props as EquipamentoListItemInversorProps).onUpdate({ ...inv, ...updates });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [invSecaoFaseCa]);
 
   useEffect(() => {
     function handleClick(e: MouseEvent) {
