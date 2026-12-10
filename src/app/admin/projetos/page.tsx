@@ -21,6 +21,7 @@ import { TrialExpiredBlocker } from '@/components/security/TrialExpiredBlocker'
 import { canViewProjects, canCreateProjects } from '@/lib/utils/check-permissions'
 import { createTenantHeaders } from '@/lib/utils/tenant-helper'
 import { saveProjectFilters, getProjectFilters, resetProjectFilters, type ProjectFiltersPreference } from '@/lib/services/userPreferencesService'
+import { DISTRIBUIDORAS } from '@/lib/constants/distribuidoras'
 
 // ✅ CORREÇÃO: Importar KanbanBoard diretamente (sem lazy loading)
 // O lazy loading com ssr:false estava causando race condition na exibição dos badges
@@ -63,6 +64,7 @@ export default function ProjetosPage() {
   // ✅ Estados para filtros
   const [filterType, setFilterType] = useState<FilterType>('todos')
   const [selectedResponsible, setSelectedResponsible] = useState<string>('')
+  const [selectedDistribuidora, setSelectedDistribuidora] = useState<string>('')
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([])
   const [loadingMembers, setLoadingMembers] = useState(false)
 
@@ -137,6 +139,7 @@ export default function ProjetosPage() {
                   devLog.log('[ProjetosPage] Preferências carregadas:', savedPreferences)
                   setFilterType(savedPreferences.filterType || 'todos')
                   setSelectedResponsible(savedPreferences.selectedResponsible || '')
+                  setSelectedDistribuidora(savedPreferences.selectedDistribuidora || '')
                   setSortBy(savedPreferences.sortBy || 'manual')
                   if (savedPreferences.viewMode) {
                     setViewMode(savedPreferences.viewMode)
@@ -246,7 +249,12 @@ export default function ProjetosPage() {
       result = result.filter(project => project.adminResponsibleId === selectedResponsible)
     }
 
-    // 2. Aplicar busca textual (projetos, comentários, materiais, etc.)
+    // 2. Aplicar filtro de distribuidora
+    if (selectedDistribuidora) {
+      result = result.filter(project => project.distribuidora === selectedDistribuidora)
+    }
+
+    // 3. Aplicar busca textual (projetos, comentários, materiais, etc.)
     if (debouncedSearchQuery.trim()) {
       const searchLower = debouncedSearchQuery.toLowerCase();
       result = result.filter(project => {
@@ -270,7 +278,7 @@ export default function ProjetosPage() {
     }
 
     return result;
-  }, [projects, debouncedSearchQuery, filterType, selectedResponsible, user?.id, timelineMatchIds]);
+  }, [projects, debouncedSearchQuery, filterType, selectedResponsible, selectedDistribuidora, user?.id, timelineMatchIds]);
 
   // ✅ Calcular contadores para os chips
   const filterCounts = useMemo(() => ({
@@ -289,6 +297,7 @@ export default function ProjetosPage() {
         const preferences: ProjectFiltersPreference = {
           filterType,
           selectedResponsible: selectedResponsible || undefined,
+          selectedDistribuidora: selectedDistribuidora || undefined,
           sortBy: sortBy as any,
           viewMode
         }
@@ -301,7 +310,7 @@ export default function ProjetosPage() {
     }
 
     savePreferences()
-  }, [filterType, selectedResponsible, sortBy, viewMode, preferencesLoaded, user?.id, organization?.id])
+  }, [filterType, selectedResponsible, selectedDistribuidora, sortBy, viewMode, preferencesLoaded, user?.id, organization?.id])
 
   // ✅ Handlers dos filtros
   const handleFilterTypeChange = (type: FilterType) => {
@@ -319,11 +328,16 @@ export default function ProjetosPage() {
     }
   }
 
+  const handleDistribuidoraChange = (value: string) => {
+    setSelectedDistribuidora(value === 'clear' ? '' : value)
+  }
+
   // 🆕 Handler para resetar filtros
   const handleResetFilters = async () => {
     try {
       setFilterType('todos')
       setSelectedResponsible('')
+      setSelectedDistribuidora('')
       setSortBy('manual')
 
       if (user?.id && organization?.id) {
@@ -525,7 +539,7 @@ export default function ProjetosPage() {
                   onClick={() => handleFilterTypeChange('todos')}
                   className={cn(
                     "flex items-center gap-2 px-4 py-2 rounded-lg border-2 transition-all duration-200",
-                    filterType === 'todos' && !selectedResponsible
+                    filterType === 'todos' && !selectedResponsible && !selectedDistribuidora
                       ? "bg-white/20 border-white/40 text-white shadow-lg"
                       : "bg-white/5 border-white/10 text-blue-100 hover:bg-white/10"
                   )}
@@ -597,7 +611,7 @@ export default function ProjetosPage() {
                     onValueChange={handleResponsibleChange}
                     disabled={filterType === 'meus' || filterType === 'sem-responsavel'}
                   >
-                    <SelectTrigger className="w-52 h-9 text-sm bg-white/10 border-white/20 text-white hover:bg-white/20">
+                    <SelectTrigger className="w-44 h-9 text-sm bg-white/10 border-white/20 text-white hover:bg-white/20">
                       <SelectValue placeholder="Selecione..." />
                     </SelectTrigger>
                     <SelectContent>
@@ -654,12 +668,50 @@ export default function ProjetosPage() {
                 </div>
 
                 <div className="flex items-center gap-2">
+                  <span className="text-xs text-blue-100 whitespace-nowrap">Distribuidora:</span>
+                  <Select
+                    value={selectedDistribuidora}
+                    onValueChange={handleDistribuidoraChange}
+                  >
+                    <SelectTrigger className="w-44 h-9 text-sm bg-white/10 border-white/20 text-white hover:bg-white/20">
+                      <SelectValue placeholder="Todas" />
+                    </SelectTrigger>
+                    <SelectContent
+                      side="bottom"
+                      align="end"
+                      sideOffset={5}
+                      avoidCollisions={false}
+                      position="popper"
+                      className="max-h-[300px] overflow-y-auto custom-scrollbar"
+                    >
+                      <SelectItem value="clear">
+                        <div className="flex items-center gap-2">
+                          <CheckCircle2 className="h-4 w-4 text-gray-500" />
+                          <span>Limpar filtro</span>
+                        </div>
+                      </SelectItem>
+                      {DISTRIBUIDORAS.map((dist) => {
+                        const projectCount = projects.filter(p => p.distribuidora === dist).length
+                        return (
+                          <SelectItem key={dist} value={dist}>
+                            <div className="flex items-center justify-between gap-3 w-full">
+                              <span className="font-medium text-gray-900">{dist}</span>
+                              <span className="text-xs text-gray-500">{projectCount}</span>
+                            </div>
+                          </SelectItem>
+                        )
+                      })}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="flex items-center gap-2">
                   <span className="text-xs text-blue-100 whitespace-nowrap">Ordenar:</span>
                   <Select
                     value={sortBy}
                     onValueChange={setSortBy}
                   >
-                    <SelectTrigger className="w-60 h-9 text-sm bg-white/10 border-white/20 text-white hover:bg-white/20">
+                    <SelectTrigger className="w-52 h-9 text-sm bg-white/10 border-white/20 text-white hover:bg-white/20">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent

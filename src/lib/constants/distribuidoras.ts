@@ -22,5 +22,9 @@ export const DISTRIBUIDORAS = [
   "Cersul",
   "Certrel",
   "Certaja",
+  "Ceripa",
+  "Cergal",
+  "Ceral",
+  "Coorsel",
   "Outro",
 ] as const;

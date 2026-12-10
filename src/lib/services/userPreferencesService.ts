@@ -19,6 +19,7 @@ export interface UserPreference {
 export interface ProjectFiltersPreference {
   filterType: 'todos' | 'meus' | 'sem-responsavel';
   selectedResponsible?: string;
+  selectedDistribuidora?: string;
   sortBy: 'manual' | 'sla' | 'data' | 'prioridade';
   viewMode?: 'kanban' | 'tabela';
 }
