@@ -499,9 +499,11 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
   // Energisa: placa de advertencia um pouco mais para baixo e levemente para a
   // esquerda (ajuste fino de posicao).
   const placa2XEnergisaShift = isEnergisa ? -20 : 0;
-  const placa2X = (hasDpsEntrada ? topCX + 112 : topCX - 96) + placa2XEnergisaShift;
+  // Sem DPS, a placa ficava muito na beirada esquerda do retângulo do Padrão
+  // de Entrada — ajuste fino sutil para a direita e para cima.
+  const placa2X = (hasDpsEntrada ? topCX + 112 : topCX - 86) + placa2XEnergisaShift;
   const placa2YEnergisaShift = isEnergisa ? 10 : 0;
-  const placa2Y = (hasDpsEntrada ? 146 : 132) + placa2YEnergisaShift;
+  const placa2Y = (hasDpsEntrada ? 146 : 124) + placa2YEnergisaShift;
   // Na pré-visualização esta 2ª placa fica dentro do <g transform={hShiftTransform}>
   // (desloca hShift pts com 1 só inversor) — como aqui ela é desenhada fora do Svg
   // (imagem sobreposta em posição absoluta), precisa somar esse mesmo deslocamento
@@ -586,8 +588,8 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
           {/* Ramal de Ligação — drawn AFTER rects so visible over white fills */}
           <Text x={topCX - 96} y={78}  fontSize={5.8} fontFamily="Helvetica-Bold" fill="#000">Ramal de Ligacao</Text>
           <Text x={topCX - 96} y={87}  fontSize={5.8} fontFamily="Helvetica-Bold" fill="#000">{`Aluminio ${ramalTipo} - 1,0 kV`}</Text>
-          <Text x={topCX - 96} y={96}  fontSize={5.8} fill="#000">{`${nFaseRL} #${secaoFase}mm² (F)`}</Text>
-          <Text x={topCX - 96} y={105} fontSize={5.8} fill="#000">{`1 #${secaoNeutro}mm² (N)`}</Text>
+          <Text x={topCX - 96} y={96}  fontSize={7.8} fill="#000">{`${nFaseRL} #${secaoFase}mm² (F)`}</Text>
+          <Text x={topCX - 96} y={105} fontSize={7.8} fill="#000">{`1 #${secaoNeutro}mm² (N)`}</Text>
 
           {/* D1 on main vertical line — com DPS, sobe para a altura de onde antes
               ficava a derivacao do DPS (um pouco abaixo dela). */}
@@ -626,8 +628,8 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
             <>
               <Line x1={topCX} y1={ramalEntradaTapY} x2={topCX + 12} y2={ramalEntradaTapY} stroke="#000" strokeWidth={0.6} strokeDasharray="3,2" />
               <Text x={topCX + 15} y={ramalEntradaTapY - 7} fontSize={5.5} fontFamily="Helvetica-Bold" fill="#000">Ramal de Entrada - HEPR/XLPE 90°C</Text>
-              <Text x={topCX + 15} y={ramalEntradaTapY + 1} fontSize={5.5} fill="#000">{`${nFaseRL} #${secaoFaseEntrada}mm² (F)`}</Text>
-              <Text x={topCX + 15} y={ramalEntradaTapY + 9} fontSize={5.5} fill="#000">{`1 #${secaoNeutroEntrada}mm² (N)`}</Text>
+              <Text x={topCX + 15} y={ramalEntradaTapY + 1} fontSize={7.5} fill="#000">{`${nFaseRL} #${secaoFaseEntrada}mm² (F)`}</Text>
+              <Text x={topCX + 15} y={ramalEntradaTapY + 9} fontSize={7.5} fill="#000">{`1 #${secaoNeutroEntrada}mm² (N)`}</Text>
             </>
           )}
           </G>
@@ -680,9 +682,9 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
           {/* CA cables annotation — centered on main line */}
           <Line x1={CX} y1={330} x2={CX + 12} y2={330} stroke="#000" strokeWidth={0.6} />
           <Text x={CX + 15} y={323} fontSize={5.5} fontFamily="Helvetica-Bold" fill="#000">Cabos CA - PVC 70ºC - 1,0 kV</Text>
-          <Text x={CX + 15} y={331} fontSize={5.5} fill="#000">{`${caboCaFCount} #${physicalInvCabo[0]?.secaoFase || caboCaFase}mm² (F)`}</Text>
-          <Text x={CX + 15} y={339} fontSize={5.5} fill="#000">{`1 #${physicalInvCabo[0]?.secaoNeutro || caboCaNeutro}mm² ${caboCaMidLabel}`}</Text>
-          <Text x={CX + 15} y={347} fontSize={5.5} fill="#000">{`1 #${physicalInvCabo[0]?.secaoTerra || caboCaTerra}mm² (T)`}</Text>
+          <Text x={CX + 15} y={331} fontSize={7.5} fill="#000">{`${caboCaFCount} #${physicalInvCabo[0]?.secaoFase || caboCaFase}mm² (F)`}</Text>
+          <Text x={CX + 15} y={339} fontSize={7.5} fill="#000">{`1 #${physicalInvCabo[0]?.secaoNeutro || caboCaNeutro}mm² ${caboCaMidLabel}`}</Text>
+          <Text x={CX + 15} y={347} fontSize={7.5} fill="#000">{`1 #${physicalInvCabo[0]?.secaoTerra || caboCaTerra}mm² (T)`}</Text>
 
           {/* ═══ QUADRO DE PROTEÇÃO CA ═══ */}
           <Rect x={BX} y={358} width={BW} height={122} fill="white" stroke="#000" strokeWidth={1.2} />
@@ -711,9 +713,9 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
           {/* CA cables annotation — between QUADRO CA exit and INVERSOR (same style as DIST→CA) */}
           <Line x1={CX} y1={502} x2={CX + 12} y2={502} stroke="#000" strokeWidth={0.6} />
           <Text x={CX + 15} y={495} fontSize={5.5} fontFamily="Helvetica-Bold" fill="#000">Cabos CA - PVC 70ºC - 1,0 kV</Text>
-          <Text x={CX + 15} y={503} fontSize={5.5} fill="#000">{`${caboCaFCount} #${physicalInvCabo[0]?.secaoFase || caboCaFase}mm² (F)`}</Text>
-          <Text x={CX + 15} y={511} fontSize={5.5} fill="#000">{`1 #${physicalInvCabo[0]?.secaoNeutro || caboCaNeutro}mm² ${caboCaMidLabel}`}</Text>
-          <Text x={CX + 15} y={519} fontSize={5.5} fill="#000">{`1 #${physicalInvCabo[0]?.secaoTerra || caboCaTerra}mm² (T)`}</Text>
+          <Text x={CX + 15} y={503} fontSize={7.5} fill="#000">{`${caboCaFCount} #${physicalInvCabo[0]?.secaoFase || caboCaFase}mm² (F)`}</Text>
+          <Text x={CX + 15} y={511} fontSize={7.5} fill="#000">{`1 #${physicalInvCabo[0]?.secaoNeutro || caboCaNeutro}mm² ${caboCaMidLabel}`}</Text>
+          <Text x={CX + 15} y={519} fontSize={7.5} fill="#000">{`1 #${physicalInvCabo[0]?.secaoTerra || caboCaTerra}mm² (T)`}</Text>
 
           {/* ═══ INVERSOR ═══ */}
           {/* Label outside box, above upper-right corner */}
@@ -772,10 +774,10 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
           <Text x={CX + 15} y={636} fontSize={5.5} fontFamily="Helvetica-Bold" fill="#000">Cabos CC Fotovoltaico -</Text>
           <Text x={CX + 15} y={644} fontSize={5.5} fontFamily="Helvetica-Bold" fill="#000">HEPR/XLPO 1,8 kV:</Text>
           <Text x={CX + 15} y={652} fontSize={5.5} fill="#000">Para cada string:</Text>
-          <Text x={CX + 15} y={659} fontSize={5.5} fill="#000">{`1 #${caboCC}mm² (-)`}</Text>
-          <Text x={CX + 15} y={666} fontSize={5.5} fill="#000">{`1 #${caboCC}mm² (+)`}</Text>
+          <Text x={CX + 15} y={659} fontSize={7.5} fill="#000">{`1 #${caboCC}mm² (-)`}</Text>
+          <Text x={CX + 15} y={666} fontSize={7.5} fill="#000">{`1 #${caboCC}mm² (+)`}</Text>
           <Text x={CX + 15} y={674} fontSize={5.5} fontFamily="Helvetica-Bold" fill="#000">Cabo PE - HEPR/XLPO 1,8 kV:</Text>
-          <Text x={CX + 15} y={681} fontSize={5.5} fill="#000">1 #6,0mm² (T)</Text>
+          <Text x={CX + 15} y={681} fontSize={7.5} fill="#000">1 #6,0mm² (T)</Text>
 
           {/* Quadro de Protecao CC em diante (ate o Gerador/Modulos) deslocado 5
               unidades pra cima — reduz em 5% a distancia entre o Inversor e o
@@ -821,10 +823,10 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
           <Text x={CX + 15} y={865} fontSize={5.5} fontFamily="Helvetica-Bold" fill="#000">Cabos CC Fotovoltaico -</Text>
           <Text x={CX + 15} y={873} fontSize={5.5} fontFamily="Helvetica-Bold" fill="#000">HEPR/XLPO 1,8 kV:</Text>
           <Text x={CX + 15} y={881} fontSize={5.5} fill="#000">Para cada string:</Text>
-          <Text x={CX + 15} y={888} fontSize={5.5} fill="#000">{`1 #${caboCC}mm² (-)`}</Text>
-          <Text x={CX + 15} y={895} fontSize={5.5} fill="#000">{`1 #${caboCC}mm² (+)`}</Text>
+          <Text x={CX + 15} y={888} fontSize={7.5} fill="#000">{`1 #${caboCC}mm² (-)`}</Text>
+          <Text x={CX + 15} y={895} fontSize={7.5} fill="#000">{`1 #${caboCC}mm² (+)`}</Text>
           <Text x={CX + 15} y={903} fontSize={5.5} fontFamily="Helvetica-Bold" fill="#000">Cabo PE - HEPR/XLPO 1,8 kV:</Text>
-          <Text x={CX + 15} y={910} fontSize={5.5} fill="#000">1 #6,0mm² (T)</Text>
+          <Text x={CX + 15} y={910} fontSize={7.5} fill="#000">1 #6,0mm² (T)</Text>
 
           {/* ═══ G — GERADOR ═══ */}
           <Line x1={CX} y1={848} x2={CX} y2={935} stroke="#000" strokeWidth={1} />
@@ -834,16 +836,16 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
           <PDFTerra x={CX} y={1020} />
 
           <Line x1={CX + 35} y1={971} x2={CX + 52} y2={971} stroke="#000" strokeWidth={0.6} />
-          <Text x={CX + 55} y={938} fontSize={5.5} fontFamily="Helvetica-Bold" fill="#000">Modulos Fotovoltaicos:</Text>
-          <Text x={CX + 55} y={948} fontSize={5.5} fill="#000">Marca: {fv(pd.modulos_fabricante)}</Text>
-          <Text x={CX + 55} y={957} fontSize={5.5} fill="#000">Modelo: {fv(pd.modulos_modelo)}</Text>
-          <Text x={CX + 55} y={966} fontSize={5.5} fill="#000">Potencia do modulo: {fv(pd.modulos_potencia_wp)} W</Text>
-          <Text x={CX + 55} y={975} fontSize={5.5} fill="#000">Tensao do modulo: {fv(pd.modulos_vpmp)} V</Text>
-          <Text x={CX + 55} y={984} fontSize={5.5} fill="#000">Corrente de saida do modulo: {fv(pd.modulos_isc)} A</Text>
-          <Text x={CX + 55} y={993} fontSize={5.5} fill="#000">Quantidade: {qtdDescr}</Text>
-          <Text x={CX + 55} y={1002} fontSize={5.5} fill="#000">Potencia total: {potKwp} kWp</Text>
-          <Text x={CX + 55} y={1011} fontSize={5.5} fill="#000">{tensaoLabel}: {tensaoStr} V</Text>
-          <Text x={CX + 55} y={1020} fontSize={5.5} fill="#000">{corrLabel}: {corrStr} A</Text>
+          <Text x={CX + 55} y={938} fontSize={7.5} fontFamily="Helvetica-Bold" fill="#000">Modulos Fotovoltaicos:</Text>
+          <Text x={CX + 55} y={948} fontSize={7.5} fill="#000">Marca: {fv(pd.modulos_fabricante)}</Text>
+          <Text x={CX + 55} y={957} fontSize={7.5} fill="#000">Modelo: {fv(pd.modulos_modelo)}</Text>
+          <Text x={CX + 55} y={966} fontSize={7.5} fill="#000">Potencia do modulo: {fv(pd.modulos_potencia_wp)} W</Text>
+          <Text x={CX + 55} y={975} fontSize={7.5} fill="#000">Tensao do modulo: {fv(pd.modulos_vpmp)} V</Text>
+          <Text x={CX + 55} y={984} fontSize={7.5} fill="#000">Corrente de saida do modulo: {fv(pd.modulos_isc)} A</Text>
+          <Text x={CX + 55} y={993} fontSize={7.5} fill="#000">Quantidade: {qtdDescr}</Text>
+          <Text x={CX + 55} y={1002} fontSize={7.5} fill="#000">Potencia total: {potKwp} kWp</Text>
+          <Text x={CX + 55} y={1011} fontSize={7.5} fill="#000">{tensaoLabel}: {tensaoStr} V</Text>
+          <Text x={CX + 55} y={1020} fontSize={7.5} fill="#000">{corrLabel}: {corrStr} A</Text>
           </G>
           </>)}
 
@@ -855,9 +857,9 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
               <Line x1={topCX} y1={255} x2={topCX} y2={358} stroke="#000" strokeWidth={1} />
               <Line x1={topCX} y1={322} x2={topCX + 12} y2={322} stroke="#000" strokeWidth={0.6} />
               <Text x={topCX + 15} y={315} fontSize={5.5} fontFamily="Helvetica-Bold" fill="#000">Cabos CA - PVC 70{'º'}C - 1,0 kV</Text>
-              <Text x={topCX + 15} y={323} fontSize={5.5} fill="#000">{`${caboCaFCount} #${caboQuadroCA}mm² (F)`}</Text>
-              <Text x={topCX + 15} y={331} fontSize={5.5} fill="#000">{`1 #${caboQuadroCA}mm² ${caboCaMidLabel}`}</Text>
-              <Text x={topCX + 15} y={339} fontSize={5.5} fill="#000">{`1 #${caboQuadroCA}mm² (T)`}</Text>
+              <Text x={topCX + 15} y={323} fontSize={7.5} fill="#000">{`${caboCaFCount} #${caboQuadroCA}mm² (F)`}</Text>
+              <Text x={topCX + 15} y={331} fontSize={7.5} fill="#000">{`1 #${caboQuadroCA}mm² ${caboCaMidLabel}`}</Text>
+              <Text x={topCX + 15} y={339} fontSize={7.5} fill="#000">{`1 #${caboQuadroCA}mm² (T)`}</Text>
               <Rect
                 x={miColBX(0) - (numInversores >= 3 ? 119 : 99)}
                 y={358}
@@ -897,9 +899,9 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
                     <Line key={`vl-${i}`} x1={cCX} y1={255} x2={cCX} y2={358} stroke="#000" strokeWidth={1} />
                     <Line key={`ca1-ln-${i}`} x1={cCX} y1={330} x2={cCX + 12} y2={330} stroke="#000" strokeWidth={0.6} />
                     <Text key={`ca1-t0-${i}`} x={cCX + 15} y={323} fontSize={5.5} fontFamily="Helvetica-Bold" fill="#000">Cabos CA - PVC 70{'º'}C - 1,0 kV</Text>
-                    <Text key={`ca1-t1-${i}`} x={cCX + 15} y={331} fontSize={5.5} fill="#000">{`${caboCaFCount} #${invCabo.secaoFase}mm² (F)`}</Text>
-                    <Text key={`ca1-t2-${i}`} x={cCX + 15} y={339} fontSize={5.5} fill="#000">{`1 #${invCabo.secaoNeutro}mm² ${caboCaMidLabel}`}</Text>
-                    <Text key={`ca1-t3-${i}`} x={cCX + 15} y={347} fontSize={5.5} fill="#000">{`1 #${invCabo.secaoTerra}mm² (T)`}</Text>
+                    <Text key={`ca1-t1-${i}`} x={cCX + 15} y={331} fontSize={7.5} fill="#000">{`${caboCaFCount} #${invCabo.secaoFase}mm² (F)`}</Text>
+                    <Text key={`ca1-t2-${i}`} x={cCX + 15} y={339} fontSize={7.5} fill="#000">{`1 #${invCabo.secaoNeutro}mm² ${caboCaMidLabel}`}</Text>
+                    <Text key={`ca1-t3-${i}`} x={cCX + 15} y={347} fontSize={7.5} fill="#000">{`1 #${invCabo.secaoTerra}mm² (T)`}</Text>
                     <Rect key={`qca-r-${i}`} x={cCX - 120} y={358} width={240} height={122} fill="white" stroke="#000" strokeWidth={1.2} />
                     <Text key={`qca-t1-${i}`} x={cCX + 115} y={371} fontSize={7} fontFamily="Helvetica-Bold" textAnchor="end" fill="#000">QUADRO DE</Text>
                     <Text key={`qca-t2-${i}`} x={cCX + 115} y={381} fontSize={7} fontFamily="Helvetica-Bold" textAnchor="end" fill="#000">PROTECAO CA</Text>
@@ -933,9 +935,9 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
                   {/* Cabos CA — QD CA → Inversor */}
                   <Line key={`ca2-ln-${i}`} x1={cCX} y1={isSaidaAgrupada ? 568 : 502} x2={cCX + 12} y2={isSaidaAgrupada ? 568 : 502} stroke="#000" strokeWidth={0.6} />
                   <Text key={`ca2-t0-${i}`} x={cCX + 15} y={isSaidaAgrupada ? 561 : 495} fontSize={5.5} fontFamily="Helvetica-Bold" fill="#000">Cabos CA - PVC 70{'º'}C - 1,0 kV</Text>
-                  <Text key={`ca2-t1-${i}`} x={cCX + 15} y={isSaidaAgrupada ? 576 : 503} fontSize={5.5} fill="#000">{`${caboCaFCount} #${invCabo.secaoFase}mm² (F)`}</Text>
-                  <Text key={`ca2-t2-${i}`} x={cCX + 15} y={isSaidaAgrupada ? 584 : 511} fontSize={5.5} fill="#000">{`1 #${invCabo.secaoNeutro}mm² ${caboCaMidLabel}`}</Text>
-                  <Text key={`ca2-t3-${i}`} x={cCX + 15} y={isSaidaAgrupada ? 592 : 519} fontSize={5.5} fill="#000">{`1 #${invCabo.secaoTerra}mm² (T)`}</Text>
+                  <Text key={`ca2-t1-${i}`} x={cCX + 15} y={isSaidaAgrupada ? 576 : 503} fontSize={7.5} fill="#000">{`${caboCaFCount} #${invCabo.secaoFase}mm² (F)`}</Text>
+                  <Text key={`ca2-t2-${i}`} x={cCX + 15} y={isSaidaAgrupada ? 584 : 511} fontSize={7.5} fill="#000">{`1 #${invCabo.secaoNeutro}mm² ${caboCaMidLabel}`}</Text>
+                  <Text key={`ca2-t3-${i}`} x={cCX + 15} y={isSaidaAgrupada ? 592 : 519} fontSize={7.5} fill="#000">{`1 #${invCabo.secaoTerra}mm² (T)`}</Text>
 
                   {/* INVERSOR */}
                   <Text key={`inv-lbl-${i}`} x={cBR + 15} y={551 + miInvShift} fontSize={8} fontFamily="Helvetica-Bold" textAnchor="end" fill="#000">{`INVERSOR ${i + 1}`}</Text>
@@ -980,10 +982,10 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
                   <Text key={`cc1-t0-${i}`} x={cCX + 15} y={isSaidaAgrupada ? 712 : 636} fontSize={5.5} fontFamily="Helvetica-Bold" fill="#000">Cabos CC Fotovoltaico -</Text>
                   <Text key={`cc1-t1-${i}`} x={cCX + 15} y={isSaidaAgrupada ? 719 : 644} fontSize={5.5} fontFamily="Helvetica-Bold" fill="#000">HEPR/XLPO 1,8 kV:</Text>
                   <Text key={`cc1-t2-${i}`} x={cCX + 15} y={isSaidaAgrupada ? 727 : 652} fontSize={5.5} fill="#000">Para cada string:</Text>
-                  <Text key={`cc1-t3-${i}`} x={cCX + 15} y={isSaidaAgrupada ? 735 : 659} fontSize={5.5} fill="#000">{`1 #${caboCC}mm² (-)`}</Text>
-                  <Text key={`cc1-t4-${i}`} x={cCX + 15} y={isSaidaAgrupada ? 743 : 666} fontSize={5.5} fill="#000">{`1 #${caboCC}mm² (+)`}</Text>
+                  <Text key={`cc1-t3-${i}`} x={cCX + 15} y={isSaidaAgrupada ? 735 : 659} fontSize={7.5} fill="#000">{`1 #${caboCC}mm² (-)`}</Text>
+                  <Text key={`cc1-t4-${i}`} x={cCX + 15} y={isSaidaAgrupada ? 743 : 666} fontSize={7.5} fill="#000">{`1 #${caboCC}mm² (+)`}</Text>
                   <Text key={`cc1-t5-${i}`} x={cCX + 15} y={isSaidaAgrupada ? 751 : 674} fontSize={5.5} fontFamily="Helvetica-Bold" fill="#000">Cabo PE - HEPR/XLPO 1,8 kV:</Text>
-                  <Text key={`cc1-t6-${i}`} x={cCX + 15} y={isSaidaAgrupada ? 759 : 681} fontSize={5.5} fill="#000">1 #6,0mm² (T)</Text>
+                  <Text key={`cc1-t6-${i}`} x={cCX + 15} y={isSaidaAgrupada ? 759 : 681} fontSize={7.5} fill="#000">1 #6,0mm² (T)</Text>
 
                   {/* QUADRO DE PROTECAO CC */}
                   <Rect key={`qcc-r-${i}`} x={cCX - 120} y={708 + miQccShift} width={240} height={140} fill="white" stroke="#000" strokeWidth={1.2} />
@@ -1018,10 +1020,10 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
                   <Text key={`cc2-t0-${i}`} x={cCX + 15} y={865 + miQccShift} fontSize={5.5} fontFamily="Helvetica-Bold" fill="#000">Cabos CC Fotovoltaico -</Text>
                   <Text key={`cc2-t1-${i}`} x={cCX + 15} y={873 + miQccShift} fontSize={5.5} fontFamily="Helvetica-Bold" fill="#000">HEPR/XLPO 1,8 kV:</Text>
                   <Text key={`cc2-t2-${i}`} x={cCX + 15} y={881 + miQccShift} fontSize={5.5} fill="#000">Para cada string:</Text>
-                  <Text key={`cc2-t3-${i}`} x={cCX + 15} y={888 + miQccShift} fontSize={5.5} fill="#000">{`1 #${caboCC}mm² (-)`}</Text>
-                  <Text key={`cc2-t4-${i}`} x={cCX + 15} y={895 + miQccShift} fontSize={5.5} fill="#000">{`1 #${caboCC}mm² (+)`}</Text>
+                  <Text key={`cc2-t3-${i}`} x={cCX + 15} y={888 + miQccShift} fontSize={7.5} fill="#000">{`1 #${caboCC}mm² (-)`}</Text>
+                  <Text key={`cc2-t4-${i}`} x={cCX + 15} y={895 + miQccShift} fontSize={7.5} fill="#000">{`1 #${caboCC}mm² (+)`}</Text>
                   <Text key={`cc2-t5-${i}`} x={cCX + 15} y={903 + miQccShift} fontSize={5.5} fontFamily="Helvetica-Bold" fill="#000">Cabo PE - HEPR/XLPO 1,8 kV:</Text>
-                  <Text key={`cc2-t6-${i}`} x={cCX + 15} y={910 + miQccShift} fontSize={5.5} fill="#000">1 #6,0mm² (T)</Text>
+                  <Text key={`cc2-t6-${i}`} x={cCX + 15} y={910 + miQccShift} fontSize={7.5} fill="#000">1 #6,0mm² (T)</Text>
 
                   {/* G — GERADOR */}
                   <Line key={`g-up-${i}`} x1={cCX} y1={848 + miQccShift} x2={cCX} y2={935 + miQccShift} stroke="#000" strokeWidth={1} />
@@ -1032,16 +1034,16 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
 
                   {/* Modulos — direita do G */}
                   <Line key={`mod-ln-${i}`} x1={cCX + 32} y1={971 + miQccShift} x2={cCX + 52} y2={971 + miQccShift} stroke="#000" strokeWidth={0.6} />
-                  <Text key={`mod-t0-${i}`} x={cCX + 55} y={938 + miQccShift} fontSize={5.5} fontFamily="Helvetica-Bold" fill="#000">Modulos Fotovoltaicos:</Text>
-                  <Text key={`mod-t1-${i}`} x={cCX + 55} y={948 + miQccShift} fontSize={5.5} fill="#000">Marca: {fv(pd.modulos_fabricante)}</Text>
-                  <Text key={`mod-t2-${i}`} x={cCX + 55} y={957 + miQccShift} fontSize={5.5} fill="#000">Modelo: {fv(pd.modulos_modelo)}</Text>
-                  <Text key={`mod-t3-${i}`} x={cCX + 55} y={966 + miQccShift} fontSize={5.5} fill="#000">Potencia do modulo: {fv(pd.modulos_potencia_wp)} W</Text>
-                  <Text key={`mod-t4-${i}`} x={cCX + 55} y={975 + miQccShift} fontSize={5.5} fill="#000">Tensao do modulo: {fv(pd.modulos_vpmp)} V</Text>
-                  <Text key={`mod-t5-${i}`} x={cCX + 55} y={984 + miQccShift} fontSize={5.5} fill="#000">Corrente de saida do modulo: {fv(pd.modulos_isc)} A</Text>
-                  <Text key={`mod-t6-${i}`} x={cCX + 55} y={993 + miQccShift} fontSize={5.5} fill="#000">Quantidade: {physicalInvModulos[i]?.qtdDescr ?? qtdDescr}</Text>
-                  <Text key={`mod-t7-${i}`} x={cCX + 55} y={1002 + miQccShift} fontSize={5.5} fill="#000">Potencia total: {physicalInvModulos[i]?.kwpStr ?? potKwp} kWp</Text>
-                  <Text key={`mod-t8-${i}`} x={cCX + 55} y={1011 + miQccShift} fontSize={5.5} fill="#000">{physicalInvModulos[i]?.tensaoLabel ?? tensaoLabel}: {physicalInvModulos[i]?.tensaoStr ?? tensaoStr} V</Text>
-                  <Text key={`mod-t9-${i}`} x={cCX + 55} y={1020 + miQccShift} fontSize={5.5} fill="#000">{physicalInvModulos[i]?.corrLabel ?? corrLabel}: {corrStr} A</Text>
+                  <Text key={`mod-t0-${i}`} x={cCX + 55} y={938 + miQccShift} fontSize={7.5} fontFamily="Helvetica-Bold" fill="#000">Modulos Fotovoltaicos:</Text>
+                  <Text key={`mod-t1-${i}`} x={cCX + 55} y={948 + miQccShift} fontSize={7.5} fill="#000">Marca: {fv(pd.modulos_fabricante)}</Text>
+                  <Text key={`mod-t2-${i}`} x={cCX + 55} y={957 + miQccShift} fontSize={7.5} fill="#000">Modelo: {fv(pd.modulos_modelo)}</Text>
+                  <Text key={`mod-t3-${i}`} x={cCX + 55} y={966 + miQccShift} fontSize={7.5} fill="#000">Potencia do modulo: {fv(pd.modulos_potencia_wp)} W</Text>
+                  <Text key={`mod-t4-${i}`} x={cCX + 55} y={975 + miQccShift} fontSize={7.5} fill="#000">Tensao do modulo: {fv(pd.modulos_vpmp)} V</Text>
+                  <Text key={`mod-t5-${i}`} x={cCX + 55} y={984 + miQccShift} fontSize={7.5} fill="#000">Corrente de saida do modulo: {fv(pd.modulos_isc)} A</Text>
+                  <Text key={`mod-t6-${i}`} x={cCX + 55} y={993 + miQccShift} fontSize={7.5} fill="#000">Quantidade: {physicalInvModulos[i]?.qtdDescr ?? qtdDescr}</Text>
+                  <Text key={`mod-t7-${i}`} x={cCX + 55} y={1002 + miQccShift} fontSize={7.5} fill="#000">Potencia total: {physicalInvModulos[i]?.kwpStr ?? potKwp} kWp</Text>
+                  <Text key={`mod-t8-${i}`} x={cCX + 55} y={1011 + miQccShift} fontSize={7.5} fill="#000">{physicalInvModulos[i]?.tensaoLabel ?? tensaoLabel}: {physicalInvModulos[i]?.tensaoStr ?? tensaoStr} V</Text>
+                  <Text key={`mod-t9-${i}`} x={cCX + 55} y={1020 + miQccShift} fontSize={7.5} fill="#000">{physicalInvModulos[i]?.corrLabel ?? corrLabel}: {corrStr} A</Text>
                 </>
               );
             })}
