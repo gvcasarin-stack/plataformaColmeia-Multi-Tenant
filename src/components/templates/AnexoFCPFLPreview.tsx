@@ -315,7 +315,7 @@ export function AnexoFCPFLPreview({ projectData = {} }: AnexoFCPFLPreviewProps) 
           <tr>
             <td style={L}>2.6) Demanda Disponibilizada (se MT) ou Carga Instalada (se BT):</td>
             <td style={VC}>&nbsp;</td>
-            <td style={VC}>{get('carga_declarada_kw')}</td>
+            <td style={VC}>{get('potencia_disponibilizada_kw')}</td>
           </tr>
           <tr>
             <td style={L}>2.7) Disjuntor (A):</td>

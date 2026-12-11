@@ -330,7 +330,7 @@ export function AnexoFCPFLPDF({ projectData = {} }: AnexoFCPFLPDFProps) {
             ['2.3) Número de Fases da Instalação (Monofásico/Bifásico/Trifásico):', get('fases_instalacao') ? String(get('fases_instalacao')).toUpperCase() : ''],
             ['2.4) Cabos (seção transversal):', cabosSecao],
             ['2.5) Caixa de Medição ou Tipo de Poste Padrão (Caixa tipo / segundo GED 14945):', caixaTipo],
-            ['2.6) Demanda Disponibilizada (se MT) ou Carga Instalada (se BT):', get('carga_declarada_kw')],
+            ['2.6) Demanda Disponibilizada (se MT) ou Carga Instalada (se BT):', get('potencia_disponibilizada_kw')],
             ['2.7) Disjuntor (A):', get('disjuntor_corrente_a')],
           ] as [string, string][]).map(([label, value], i) => (
             <View key={i} style={s.row} wrap={false}>

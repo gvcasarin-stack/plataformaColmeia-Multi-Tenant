@@ -379,8 +379,8 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
 
   // O retângulo do Padrão de Entrada só cresce quando há DPS a desenhar — do
   // contrário mantém exatamente o tamanho/posição de sempre.
-  const topBX = hasDpsEntrada ? topCX - 155 : topCX - 120;
-  const topBR = hasDpsEntrada ? topCX + 175 : topCX + 120;
+  const topBX = hasDpsEntrada ? topCX - 163 : topCX - 128;
+  const topBR = hasDpsEntrada ? topCX + 183 : topCX + 128;
   const padraoEntradaBH = hasDpsEntrada ? 200 : 150;
   const padraoEntradaBottom = 42 + padraoEntradaBH;
   // Legenda do Ramal de Entrada (Energisa) — inserida no vão entre o Padrão de
@@ -700,10 +700,10 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
           <text x={topCX + 62} y="88" fontSize="11" fontWeight="bold" textAnchor="middle">MEDIDOR</text>
 
           {/* Ramal de Ligação — drawn AFTER rects so it's visible over white fills */}
-          <text x={topCX - 96} y="78"  fontSize="7.8" fontWeight="bold">Ramal de Ligação</text>
-          <text x={topCX - 96} y="87"  fontSize="7.8" fontWeight="bold">{`Alumínio ${ramalTipo} - 1,0 kV`}</text>
-          <text x={topCX - 96} y="96"  fontSize="7.8">{`${nFaseRL} #${secaoFase}mm² (F)`}</text>
-          <text x={topCX - 96} y="105" fontSize="7.8">{`1 #${secaoNeutro}mm² (N)`}</text>
+          <text x={topCX - 110} y="78"  fontSize="7.8" fontWeight="bold">Ramal de Ligação</text>
+          <text x={topCX - 110} y="87"  fontSize="7.8" fontWeight="bold">{`Alumínio ${ramalTipo} - 1,0 kV`}</text>
+          <text x={topCX - 110} y="96"  fontSize="7.8">{`${nFaseRL} #${secaoFase}mm² (F)`}</text>
+          <text x={topCX - 110} y="105" fontSize="7.8">{`1 #${secaoNeutro}mm² (N)`}</text>
 
           {/* Placa de Advertência (CPFL/Equatorial/Energisa) — dentro do Padrão de
               Entrada. Sem DPS, ao lado esquerdo do D1 (posição de sempre); com DPS,
@@ -734,9 +734,9 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
               <DPSSymbol x={topCX - 70} y={dpsTapY + 43} />
               <line x1={topCX - 70} y1={dpsTapY + 52} x2={topCX - 70} y2={dpsTapY + 64} stroke="#000" strokeWidth="0.8" />
               <Terra x={topCX - 70} y={dpsTapY + 64} />
-              <text x={topCX - 132} y={dpsTapY + 10} fontSize="7.5" fontWeight="bold">{`${dpsEntradaQtd}x DPS`}</text>
-              <text x={topCX - 132} y={dpsTapY + 19} fontSize="7.5">275 Vca, 20-40 kA</text>
-              <text x={topCX - 132} y={dpsTapY + 28} fontSize="7.5">{dpsEntradaClasse}</text>
+              <text x={topCX - 145} y={dpsTapY + 10} fontSize="7.5" fontWeight="bold">{`${dpsEntradaQtd}x DPS`}</text>
+              <text x={topCX - 145} y={dpsTapY + 19} fontSize="7.5">275 Vca, 20-40 kA</text>
+              <text x={topCX - 145} y={dpsTapY + 28} fontSize="7.5">{dpsEntradaClasse}</text>
             </>
           )}
 
@@ -772,9 +772,9 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
 
           {/* ═══════════════ QUADRO DE DISTRIBUIÇÃO ═══════════════ */}
           <rect
-            x={isMultiInv ? miColBX(0) - (numInversores >= 3 ? 119 : 99) : 150}
+            x={isMultiInv ? miColBX(0) - (numInversores >= 3 ? 119 : 99) : 142}
             y="220"
-            width={isMultiInv ? miSectionW + (numInversores >= 3 ? 188 : 168) : 370}
+            width={isMultiInv ? miSectionW + (numInversores >= 3 ? 188 : 168) : 386}
             height="82"
             fill="white" stroke="#000" strokeWidth="1.2"
           />
@@ -800,9 +800,9 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
           {/* Cargas derivation — inside QD box */}
           <line x1={cargasX} y1="255" x2={cargasX} y2="315" stroke="#000" strokeWidth="1" />
           <polygon points={`${cargasX - 5},315 ${cargasX + 5},315 ${cargasX},325`} fill="#000" />
-          <text x={cargasX + 20} y="311" fontSize="7.8">{`Cargas (${cargaKw !== '___' ? cargaKw : '--'} kW)`}</text>
-          <text x={cargasX + 20} y="320" fontSize="7.8">{`Tensão Nominal: ${tensaoNom} V`}</text>
-          <text x={cargasX + 20} y="329" fontSize="7.8">{`Corrente: ${corrCargas !== '___' ? corrCargas : '--'} A`}</text>
+          <text x={cargasX + 20} y="314" fontSize="7.8">{`Cargas (${cargaKw !== '___' ? cargaKw : '--'} kW)`}</text>
+          <text x={cargasX + 20} y="323" fontSize="7.8">{`Tensão Nominal: ${tensaoNom} V`}</text>
+          <text x={cargasX + 20} y="332" fontSize="7.8">{`Corrente: ${corrCargas !== '___' ? corrCargas : '--'} A`}</text>
 
           {!isMultiInv && (<>
           {/* Wire → QUADRO CA (+10px extra gap) */}
@@ -812,18 +812,19 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
           <line x1={CX} y1="330" x2={CX + 12} y2="330" stroke="#000" strokeWidth="0.6" strokeDasharray="3,2" />
           <text x={CX + 15} y="323" fontSize="7.5" fontWeight="bold">Cabos CA - PVC 70°C - 1,0 kV</text>
           <text x={CX + 15} y="331" fontSize="7.5">{`${caboCaFCount} #${physicalInvCabo[0]?.secaoFase || caboCaFase}mm² (F)`}</text>
-          <text x={CX + 15} y="339" fontSize="7.5">{`1 #${physicalInvCabo[0]?.secaoNeutro || caboCaNeutro}mm² ${caboCaMidLabel}`}</text>
-          <text x={CX + 15} y="347" fontSize="7.5">{`1 #${physicalInvCabo[0]?.secaoTerra || caboCaTerra}mm² (T)`}</text>
+          <text x={CX + 15} y="340" fontSize="7.5">{`1 #${physicalInvCabo[0]?.secaoNeutro || caboCaNeutro}mm² ${caboCaMidLabel}`}</text>
+          <text x={CX + 15} y="349" fontSize="7.5">{`1 #${physicalInvCabo[0]?.secaoTerra || caboCaTerra}mm² (T)`}</text>
 
           {/* ═══════════════ QUADRO DE PROTEÇÃO CA ═══════════════ */}
-          <rect x={BX} y="358" width={BW} height="122" fill="white" stroke="#000" strokeWidth="1.2" />
+          {/* Levemente mais larga para a esquerda que o QUADRO DE PROTEÇÃO CC (mantém BR fixo) */}
+          <rect x={BX - 15} y="358" width={BW + 15} height="122" fill="white" stroke="#000" strokeWidth="1.2" />
           <text x={BR - 8} y="370" fontSize="10" fontWeight="bold" textAnchor="end">QUADRO DE</text>
           <text x={BR - 8} y="382" fontSize="10" fontWeight="bold" textAnchor="end">PROTEÇÃO CA</text>
 
           {/* DPS CA label (left inside box) */}
-          <text x="228" y="396" fontSize="7.5" fontWeight="bold">{dpsLabel}</text>
-          <text x="228" y="405" fontSize="7.5">275 Vca, 20-40 kA</text>
-          <text x="228" y="414" fontSize="7.5">Classe II</text>
+          <text x="218" y="396" fontSize="7.5" fontWeight="bold">{dpsLabel}</text>
+          <text x="218" y="405" fontSize="7.5">275 Vca, 20-40 kA</text>
+          <text x="218" y="414" fontSize="7.5">Classe II</text>
 
           {/* Main vertical — continuous from box top (y=358) through D2 */}
           <line x1={CX} y1="358" x2={CX} y2="408" stroke="#000" strokeWidth="1" />
@@ -848,8 +849,8 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
           <line x1={CX} y1="502" x2={CX + 12} y2="502" stroke="#000" strokeWidth="0.6" strokeDasharray="3,2" />
           <text x={CX + 15} y="495" fontSize="7.5" fontWeight="bold">Cabos CA - PVC 70°C - 1,0 kV</text>
           <text x={CX + 15} y="503" fontSize="7.5">{`${caboCaFCount} #${physicalInvCabo[0]?.secaoFase || caboCaFase}mm² (F)`}</text>
-          <text x={CX + 15} y="511" fontSize="7.5">{`1 #${physicalInvCabo[0]?.secaoNeutro || caboCaNeutro}mm² ${caboCaMidLabel}`}</text>
-          <text x={CX + 15} y="519" fontSize="7.5">{`1 #${physicalInvCabo[0]?.secaoTerra || caboCaTerra}mm² (T)`}</text>
+          <text x={CX + 15} y="512" fontSize="7.5">{`1 #${physicalInvCabo[0]?.secaoNeutro || caboCaNeutro}mm² ${caboCaMidLabel}`}</text>
+          <text x={CX + 15} y="521" fontSize="7.5">{`1 #${physicalInvCabo[0]?.secaoTerra || caboCaTerra}mm² (T)`}</text>
 
           {/* ═══════════════ INVERSOR ═══════════════ */}
           {/* Reduced to ~1/4 size (w=120, h=55), centered at CX */}
@@ -874,14 +875,14 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
           <line x1="467" y1="534" x2="467" y2="651" stroke="#000" strokeWidth="1" />
 
           {/* Left annotation — moved closer to inversor (x=150) */}
-          <text x="150" y="557" fontSize="7.5">Marca: {invFab}</text>
-          <text x="150" y="564" fontSize="7.5">Modelo: {invMod}</text>
-          <text x="150" y="571" fontSize="7.5">Potência: {invPot} kW</text>
-          <text x="150" y="578" fontSize="7.5">Entrada - Tensão max: {invVccMax} Vcc</text>
-          <text x="150" y="585" fontSize="7.5">  - Corrente max: {invIccMax} A</text>
-          <text x="150" y="592" fontSize="7.5">Saída - Tensão: {tensaoNom} Vca</text>
-          <text x="150" y="599" fontSize="7.5">  - Corrente: {invCorrOut} A</text>
-          <text x="150" y="606" fontSize="7.5" fontStyle="italic">Ver datasheet para mais detalhes</text>
+          <text x="150" y="557" fontSize="7.5"><tspan fontWeight="bold">Marca: </tspan>{invFab}</text>
+          <text x="150" y="564" fontSize="7.5"><tspan fontWeight="bold">Modelo: </tspan>{invMod}</text>
+          <text x="150" y="571" fontSize="7.5"><tspan fontWeight="bold">Potência: </tspan>{invPot} kW</text>
+          <text x="150" y="578" fontSize="7.5"><tspan fontWeight="bold">Entrada - Tensão max: </tspan>{invVccMax} Vcc</text>
+          <text x="150" y="585" fontSize="7.5">  <tspan fontWeight="bold">- Corrente max: </tspan>{invIccMax} A</text>
+          <text x="150" y="592" fontSize="7.5"><tspan fontWeight="bold">Saída - Tensão: </tspan>{tensaoNom} Vca</text>
+          <text x="150" y="599" fontSize="7.5">  <tspan fontWeight="bold">- Corrente: </tspan>{invCorrOut} A</text>
+          <text x="150" y="606" fontSize="7.5" fontStyle="italic" fontWeight="bold">Ver datasheet para mais detalhes</text>
 
           {/* Protection relay boxes — raised so column midpoint aligns with inversor horizontal (y=581) */}
           {([
@@ -919,18 +920,19 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
           <line x1={CX} y1="644" x2={CX + 12} y2="644" stroke="#000" strokeWidth="0.6" strokeDasharray="3,2" />
           <text x={CX + 15} y="636" fontSize="7.5" fontWeight="bold">Cabos CC Fotovoltaico -</text>
           <text x={CX + 15} y="644" fontSize="7.5" fontWeight="bold">HEPR/XLPO 1,8 kV:</text>
-          <text x={CX + 15} y="652" fontSize="7.5">Para cada string:</text>
-          <text x={CX + 15} y="659" fontSize="7.5">{`1 #${caboCC}mm² (-)`}</text>
-          <text x={CX + 15} y="666" fontSize="7.5">{`1 #${caboCC}mm² (+)`}</text>
-          <text x={CX + 15} y="674" fontSize="7.5" fontWeight="bold">Cabo PE - HEPR/XLPO 1,8 kV:</text>
-          <text x={CX + 15} y="681" fontSize="7.5">1 #6,0mm² (T)</text>
+          <text x={CX + 15} y="653" fontSize="7.5">Para cada string:</text>
+          <text x={CX + 15} y="661" fontSize="7.5">{`1 #${caboCC}mm² (-)`}</text>
+          <text x={CX + 15} y="669" fontSize="7.5">{`1 #${caboCC}mm² (+)`}</text>
+          <text x={CX + 15} y="677" fontSize="7.5" fontWeight="bold">Cabo PE - HEPR/XLPO 1,8 kV:</text>
+          <text x={CX + 15} y="685" fontSize="7.5">1 #6,0mm² (T)</text>
 
           {/* Quadro de Proteção CC em diante (até o Gerador/Módulos) deslocado 5
               unidades pra cima — reduz em 5% a distância entre o Inversor e o
               Quadro CC (vão de 99 unidades), a pedido do usuário. */}
           <g transform="translate(0, -5)">
           {/* ═══════════════ QUADRO DE PROTEÇÃO CC ═══════════════ */}
-          <rect x={BX} y="708" width={BW} height="140" fill="white" stroke="#000" strokeWidth="1.2" />
+          {/* Levemente mais larga para a esquerda (mantém BR fixo) */}
+          <rect x={BX - 15} y="708" width={BW + 15} height="140" fill="white" stroke="#000" strokeWidth="1.2" />
           {/* Label — upper right (same style as QUADRO CA) */}
           <text x={BR - 8} y="720" fontSize="10" fontWeight="bold" textAnchor="end">QUADRO DE</text>
           <text x={BR - 8} y="732" fontSize="10" fontWeight="bold" textAnchor="end">PROTEÇÃO CC</text>
@@ -938,15 +940,15 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
           {/* (ACOPLADO AO INVERSOR FV) — only when stringbox is NOT external */}
           {!hasStringbox && (
             <>
-              <text x={BX + 6} y="721" fontSize="7.5">(ACOPLADO AO</text>
-              <text x={BX + 6} y="730" fontSize="7.5">INVERSOR FV)</text>
+              <text x={BX - 9} y="721" fontSize="7.5">(ACOPLADO AO</text>
+              <text x={BX - 9} y="730" fontSize="7.5">INVERSOR FV)</text>
             </>
           )}
 
           {/* DPS CC label (left inside box) */}
-          <text x="228" y="758" fontSize="7.5" fontWeight="bold">DPS CC</text>
-          <text x="228" y="767" fontSize="7.5">1040 Vcc, 18-40 kA</text>
-          <text x="228" y="776" fontSize="7.5">Classe II</text>
+          <text x="218" y="758" fontSize="7.5" fontWeight="bold">DPS CC</text>
+          <text x="218" y="767" fontSize="7.5">1040 Vcc, 18-40 kA</text>
+          <text x="218" y="776" fontSize="7.5">Classe II</text>
 
           {/* Main vertical — from box top to just above upper circle of C1 (gap = switch open space) */}
           <line x1={CX} y1="708" x2={CX} y2="745" stroke="#000" strokeWidth="1" />
@@ -972,11 +974,11 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
           <line x1={CX} y1="872" x2={CX + 12} y2="872" stroke="#000" strokeWidth="0.6" strokeDasharray="3,2" />
           <text x={CX + 15} y="865" fontSize="7.5" fontWeight="bold">Cabos CC Fotovoltaico -</text>
           <text x={CX + 15} y="873" fontSize="7.5" fontWeight="bold">HEPR/XLPO 1,8 kV:</text>
-          <text x={CX + 15} y="881" fontSize="7.5">Para cada string:</text>
-          <text x={CX + 15} y="888" fontSize="7.5">{`1 #${caboCC}mm² (-)`}</text>
-          <text x={CX + 15} y="895" fontSize="7.5">{`1 #${caboCC}mm² (+)`}</text>
-          <text x={CX + 15} y="903" fontSize="7.5" fontWeight="bold">Cabo PE - HEPR/XLPO 1,8 kV:</text>
-          <text x={CX + 15} y="910" fontSize="7.5">1 #6,0mm² (T)</text>
+          <text x={CX + 15} y="882" fontSize="7.5">Para cada string:</text>
+          <text x={CX + 15} y="890" fontSize="7.5">{`1 #${caboCC}mm² (-)`}</text>
+          <text x={CX + 15} y="898" fontSize="7.5">{`1 #${caboCC}mm² (+)`}</text>
+          <text x={CX + 15} y="906" fontSize="7.5" fontWeight="bold">Cabo PE - HEPR/XLPO 1,8 kV:</text>
+          <text x={CX + 15} y="914" fontSize="7.5">1 #6,0mm² (T)</text>
 
           {/* ═══════════════ G — GERADOR ═══════════════ */}
           <line x1={CX} y1="848" x2={CX} y2="935" stroke="#000" strokeWidth="1" />
