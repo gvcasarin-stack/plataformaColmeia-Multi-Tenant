@@ -211,26 +211,32 @@ async function safeCore(request: NextRequest) {
         // Verificar status da tenant antes de permitir acesso
         const tenantStatus = tenantCheck.status;
 
+        // /api/billing/portal precisa do header x-tenant-id (definido mais
+        // abaixo) para funcionar mesmo quando a tenant está bloqueada — é o
+        // único jeito de um cliente suspenso/cancelado conseguir pagar e
+        // reativar sozinho pelo portal da Stripe.
+        const isBillingPortalApi = pathname.startsWith('/api/billing/portal');
+
         // Tenant cancelada (campo status) - redirecionar para página de conta encerrada
-        if (tenantStatus === 'canceled') {
+        if (tenantStatus === 'canceled' && !isBillingPortalApi) {
           devLog.log(`[Middleware] Tenant cancelada: ${slug} - redirecionando para /account-canceled`);
           return NextResponse.redirect(new URL('/account-canceled', request.url));
         }
 
         // Assinatura cancelada via Stripe (subscription_status) - mesmo redirecionamento
-        if (tenantCheck.subscriptionStatus === 'canceled') {
+        if (tenantCheck.subscriptionStatus === 'canceled' && !isBillingPortalApi) {
           devLog.log(`[Middleware] Assinatura cancelada: ${slug} - redirecionando para /account-canceled`);
           return NextResponse.redirect(new URL('/account-canceled', request.url));
         }
 
         // Tenant suspensa por billing - redirecionar para página de bloqueio de cobrança
-        if (tenantCheck.subscriptionStatus === 'suspended') {
+        if (tenantCheck.subscriptionStatus === 'suspended' && !isBillingPortalApi) {
           devLog.log(`[Middleware] Tenant suspensa por billing: ${slug} - redirecionando para /admin/bloqueio`);
           return NextResponse.redirect(new URL('/admin/bloqueio', request.url));
         }
 
         // Tenant suspensa administrativamente - redirecionar para página de conta suspensa
-        if (tenantStatus === 'suspended') {
+        if (tenantStatus === 'suspended' && !isBillingPortalApi) {
           devLog.log(`[Middleware] Tenant suspensa: ${slug} - redirecionando para /account-suspended`);
           return NextResponse.redirect(new URL('/account-suspended', request.url));
         }
