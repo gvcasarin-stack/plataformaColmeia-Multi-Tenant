@@ -12,6 +12,11 @@ import { billingEmailTemplate } from '@/lib/services/billingEmailTemplates';
 
 const TEST_RECIPIENT = 'atendimento@colmeiasolar.com';
 const SUPPORT_EMAIL = process.env.SES_SENDER_EMAIL || process.env.EMAIL_FROM || 'noreply@gerenciamentofotovoltaico.com.br';
+// Domínio custom do próprio tenant do superadmin (ver middleware.ts, regra 9).
+const SUPERADMIN_PORTAL_URL = 'https://app.colmeiasolar.com/admin/assinaturas';
+// Exemplo fictício de subdomínio de tenant — o domínio raiz sem subdomínio
+// não resolve nenhum tenant e redireciona para /wrong-domain.
+const TENANT_PORTAL_URL_EXAMPLE = 'https://empresateste.gerenciamentofotovoltaico.com.br/admin/assinaturas';
 
 function getSESClient() {
   return new SESClient({
@@ -63,7 +68,7 @@ export async function POST(request: NextRequest) {
     // Dados fictícios usados em todos os templates de exemplo
     const orgName = 'Empresa Teste Solar';
     const amountBrl = (199).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-    const portalUrl = 'https://gerenciamentofotovoltaico.com.br/admin/assinaturas';
+    const portalUrl = TENANT_PORTAL_URL_EXAMPLE;
     const deadlineBrl = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000)
       .toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
 
@@ -155,7 +160,7 @@ export async function POST(request: NextRequest) {
           bodyHtml: `<p><strong>Cliente:</strong> ${orgName}<br/>
           <strong>E-mail do administrador:</strong> admin@empresateste.com.br<br/>
           O acesso ao painel foi encerrado automaticamente.</p>`,
-          ctaUrl: portalUrl,
+          ctaUrl: SUPERADMIN_PORTAL_URL,
           ctaLabel: 'Ver painel de assinaturas',
         }),
       },
@@ -168,7 +173,7 @@ export async function POST(request: NextRequest) {
           heading: 'Organização não encontrada',
           accentColor: '#ef4444',
           bodyHtml: `<p>A Stripe avisou o cancelamento da assinatura <strong>sub_teste123</strong>, mas não encontramos nenhuma organização com esse identificador no banco.</p>`,
-          ctaUrl: portalUrl,
+          ctaUrl: SUPERADMIN_PORTAL_URL,
           ctaLabel: 'Verificar no painel',
         }),
       },
@@ -181,7 +186,7 @@ export async function POST(request: NextRequest) {
           heading: 'Sincronização diária com a Stripe',
           bodyHtml: `<p>A sincronização diária com a Stripe encontrou divergências entre o status real da assinatura e o nosso banco, e corrigiu automaticamente:</p>
           <ul><li><strong>${orgName}</strong>: Pagamento pendente → Cancelada (Stripe: Cancelada)</li></ul>`,
-          ctaUrl: portalUrl,
+          ctaUrl: SUPERADMIN_PORTAL_URL,
           ctaLabel: 'Ver painel de assinaturas',
         }),
       },

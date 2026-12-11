@@ -27,6 +27,16 @@ import { billingEmailTemplate } from '@/lib/services/billingEmailTemplates';
 const SUPERADMIN_EMAIL = 'atendimento@colmeiasolar.com';
 const SUPPORT_EMAIL = process.env.SES_SENDER_EMAIL || process.env.EMAIL_FROM || 'noreply@gerenciamentofotovoltaico.com.br';
 const MAX_FAILURES_BEFORE_SUSPEND = 3;
+// Domínio custom do próprio tenant do superadmin (ver middleware.ts, regra 9) —
+// é por onde ele de fato acessa o painel de assinaturas.
+const SUPERADMIN_PORTAL_URL = 'https://app.colmeiasolar.com/admin/assinaturas';
+
+function tenantPortalUrl(slug: string | null | undefined): string {
+  // O domínio raiz (gerenciamentofotovoltaico.com.br) sem subdomínio não
+  // resolve nenhum tenant e redireciona para /wrong-domain — o link no
+  // e-mail do cliente precisa sempre apontar para o subdomínio dele.
+  return `https://${slug}.gerenciamentofotovoltaico.com.br/admin/assinaturas`;
+}
 
 function getSESClient() {
   return new SESClient({
@@ -415,7 +425,7 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
           heading: 'Organização não encontrada',
           accentColor: '#ef4444',
           bodyHtml: `<p>A Stripe avisou o cancelamento da assinatura <strong>${subscription.id}</strong>, mas não encontramos nenhuma organização com esse identificador no banco.</p>`,
-          ctaUrl: 'https://gerenciamentofotovoltaico.com.br/admin/assinaturas',
+          ctaUrl: SUPERADMIN_PORTAL_URL,
           ctaLabel: 'Verificar no painel',
         })
       );
@@ -467,7 +477,7 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
         bodyHtml: `<p><strong>Cliente:</strong> ${org.name}<br/>
         <strong>E-mail do administrador:</strong> ${ownerEmail || 'não encontrado'}<br/>
         O acesso ao painel foi encerrado automaticamente.</p>`,
-        ctaUrl: 'https://gerenciamentofotovoltaico.com.br/admin/assinaturas',
+        ctaUrl: SUPERADMIN_PORTAL_URL,
         ctaLabel: 'Ver painel de assinaturas',
       })
     );
@@ -582,7 +592,7 @@ async function handleInvoicePaymentFailed(invoice: Stripe.Invoice) {
     // Buscar org atual para saber o count anterior
     const { data: org } = await supabase
       .from('organizations')
-      .select('id, name, payment_failure_count, first_payment_failure_at')
+      .select('id, name, slug, payment_failure_count, first_payment_failure_at')
       .eq('stripe_subscription_id', invoice.subscription as string)
       .single();
 
@@ -594,7 +604,7 @@ async function handleInvoicePaymentFailed(invoice: Stripe.Invoice) {
     const newCount = (org.payment_failure_count ?? 0) + 1;
     const isSuspended = newCount >= MAX_FAILURES_BEFORE_SUSPEND;
     const amountBrl = ((invoice.amount_due || 0) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-    const portalUrl = 'https://gerenciamentofotovoltaico.com.br/admin/assinaturas';
+    const portalUrl = tenantPortalUrl(org.slug);
 
     // first_payment_failure_at só é gravado na 1ª falha da sequência e nunca
     // sobrescrito depois — é a base do prazo de 7 dias (diferente de

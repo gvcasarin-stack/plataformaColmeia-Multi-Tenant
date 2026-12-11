@@ -6,6 +6,8 @@ import { devLog } from '@/lib/utils/productionLogger';
 import { billingEmailTemplate, formatSubscriptionStatus, formatStripeStatus } from '@/lib/services/billingEmailTemplates';
 
 const SUPERADMIN_EMAIL = 'atendimento@colmeiasolar.com';
+// Domínio custom do próprio tenant do superadmin (ver middleware.ts, regra 9).
+const SUPERADMIN_PORTAL_URL = 'https://app.colmeiasolar.com/admin/assinaturas';
 
 function getSESClient() {
   return new SESClient({
@@ -210,7 +212,7 @@ export async function POST(request: NextRequest) {
           bodyHtml: `<p>A sincronização diária com a Stripe encontrou divergências entre o status real da assinatura e o nosso banco, e corrigiu automaticamente:</p>
           ${changesHtml ? `<ul>${changesHtml}</ul>` : '<p>Nenhuma correção de status nesta rodada.</p>'}
           ${errorsHtml ? `<p><strong>Erros ao processar:</strong></p><ul>${errorsHtml}</ul>` : ''}`,
-          ctaUrl: 'https://gerenciamentofotovoltaico.com.br/admin/assinaturas',
+          ctaUrl: SUPERADMIN_PORTAL_URL,
           ctaLabel: 'Ver painel de assinaturas',
         })
       );
