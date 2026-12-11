@@ -40,6 +40,10 @@ export function AnexoFCPFLPreview({ projectData = {} }: AnexoFCPFLPreviewProps) 
 
   const get = (key: string) => projectData[key] || '';
 
+  const enderecoCompleto = get('endereco_local')
+    + (get('numero_endereco_cliente') ? `, ${get('numero_endereco_cliente')}` : '')
+    + (get('bairro_cliente') ? ` - ${get('bairro_cliente')}` : '');
+
   // ✅ Seção 3 (UFV): calculado a partir das listas reais de módulos/inversores
   // cadastrados (podem ter mais de um modelo), em vez dos campos legados únicos —
   // que só refletiam o primeiro modelo cadastrado, mesmo havendo vários.
@@ -223,7 +227,7 @@ export function AnexoFCPFLPreview({ projectData = {} }: AnexoFCPFLPreviewProps) 
           </tr>
           <tr>
             <td style={L}>1.4) Endereço do titular</td>
-            <td style={V}>{get('endereco_local').toUpperCase()}</td>
+            <td style={V}>{enderecoCompleto.toUpperCase()}</td>
           </tr>
           <tr>
             <td style={L}>1.5) CEP do titular</td>

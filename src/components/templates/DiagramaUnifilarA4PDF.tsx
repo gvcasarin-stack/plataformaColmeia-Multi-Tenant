@@ -330,7 +330,7 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
   const caboQuadroCA = fv(pd.cabo_quadro_ca_secao_mm2, caboCA);
 
   const owner      = fv(pd.nomeClienteFinal,    'NOME DO PROPRIETARIO');
-  const endereco   = (fv(pd.endereco_local, 'ENDERECO DA OBRA') + (pd.endereco_local && pd.numero_endereco_cliente ? `, ${pd.numero_endereco_cliente}` : '')).toUpperCase();
+  const endereco   = (fv(pd.endereco_local, 'ENDERECO DA OBRA') + (pd.endereco_local && pd.numero_endereco_cliente ? `, ${pd.numero_endereco_cliente}` : '') + (pd.endereco_local && pd.bairro_cliente ? ` - ${pd.bairro_cliente}` : '')).toUpperCase();
   const cidade     = fv(pd.client_city,          'Cidade');
   const uf         = fv(pd.client_state,         '');
   const cep        = fv(pd.cliente_cep,          '00.000-000');

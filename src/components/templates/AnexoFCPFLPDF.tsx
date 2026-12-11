@@ -118,6 +118,10 @@ const s = StyleSheet.create({
 export function AnexoFCPFLPDF({ projectData = {} }: AnexoFCPFLPDFProps) {
   const get = (key: string) => projectData[key] || '';
 
+  const enderecoCompleto = get('endereco_local')
+    + (get('numero_endereco_cliente') ? `, ${get('numero_endereco_cliente')}` : '')
+    + (get('bairro_cliente') ? ` - ${get('bairro_cliente')}` : '');
+
   // ✅ Seção 3 (UFV): calculado a partir das listas reais de módulos/inversores
   // cadastrados (podem ter mais de um modelo), em vez dos campos legados únicos —
   // que só refletiam o primeiro modelo cadastrado, mesmo havendo vários.
@@ -294,7 +298,7 @@ export function AnexoFCPFLPDF({ projectData = {} }: AnexoFCPFLPDFProps) {
             ['1.1) Nome do titular: *', get('nomeClienteFinal')],
             ['1.2) CNPJ ou CPF (titular): *', get('cpf_cnpj_cliente_final')],
             ['1.3) Número da UC (se existente) *', get('conta_contrato')],
-            ['1.4) Endereço do titular', get('endereco_local').toUpperCase()],
+            ['1.4) Endereço do titular', enderecoCompleto.toUpperCase()],
             ['1.5) CEP do titular', get('cliente_cep')],
             ['1.6) Município do titular', municipio.toUpperCase()],
             ['1.7) Latitude (SIRGAS 2000)', get('latitude') ? decimalToDMS(get('latitude'), 'lat') : ''],
