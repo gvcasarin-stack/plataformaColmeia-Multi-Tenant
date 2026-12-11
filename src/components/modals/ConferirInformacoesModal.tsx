@@ -469,6 +469,8 @@ const FIELD_DEFINITIONS: FieldDef[] = [
   { key: 'nomeClienteFinal', label: 'Nome do Cliente Final', icon: <User className="h-3.5 w-3.5" />, type: 'text', required: true, group: 'Dados do Cliente' },
   { key: 'cpf_cnpj_cliente_final', label: 'CPF/CNPJ', icon: <CreditCard className="h-3.5 w-3.5" />, type: 'text', required: true, group: 'Dados do Cliente', validate: 'cpf' },
   { key: 'endereco_local', label: 'Endereço', icon: <MapPin className="h-3.5 w-3.5" />, type: 'text', required: true, group: 'Dados do Cliente', span2: true },
+  { key: 'numero_endereco_cliente', label: 'Número do Endereço', icon: <MapPin className="h-3.5 w-3.5" />, type: 'text', required: false, placeholder: 'Ex: 0', group: 'Dados do Cliente', onlyForDistribuidoras: ['Energisa'] },
+  { key: 'bairro_cliente', label: 'Bairro', icon: <MapPin className="h-3.5 w-3.5" />, type: 'text', required: false, group: 'Dados do Cliente', onlyForDistribuidoras: ['Energisa'] },
   { key: 'client_city', label: 'Cidade', icon: <MapPin className="h-3.5 w-3.5" />, type: 'text', required: true, group: 'Dados do Cliente' },
   { key: 'client_state', label: 'Estado', icon: <MapPin className="h-3.5 w-3.5" />, type: 'select', required: true, options: ESTADOS_BR, group: 'Dados do Cliente' },
   { key: 'cliente_cep', label: 'CEP', icon: <MapPin className="h-3.5 w-3.5" />, type: 'text', required: true, placeholder: 'Ex: 65580-000', group: 'Dados do Cliente', validate: 'cep', help: 'Ao sair do campo, buscamos automaticamente a cidade e o estado (ViaCEP) se estiverem vazios.' },
@@ -478,8 +480,6 @@ const FIELD_DEFINITIONS: FieldDef[] = [
 
   // Energisa GD — pacote de 6 folhas (Formulário de Orçamento de Conexão, Relação de Carga,
   // Checklist, Memorial Descritivo, Ajustes de Proteções, Diagrama Unifilar)
-  { key: 'numero_endereco_cliente', label: 'Número do Endereço', icon: <MapPin className="h-3.5 w-3.5" />, type: 'text', required: false, placeholder: 'Ex: 0', group: 'Energisa GD', onlyForDistribuidoras: ['Energisa'] },
-  { key: 'bairro_cliente', label: 'Bairro', icon: <MapPin className="h-3.5 w-3.5" />, type: 'text', required: false, group: 'Energisa GD', onlyForDistribuidoras: ['Energisa'] },
   { key: 'numero_fases', label: 'N° de Fases', type: 'select', required: false, options: [{ value: '1', label: '1' }, { value: '2', label: '2' }, { value: '3', label: '3' }], group: 'Energisa GD', onlyForDistribuidoras: ['Energisa'] },
   { key: 'cabos_por_fase', label: 'Cabos por Fase', type: 'text', required: false, defaultValue: '1', group: 'Energisa GD', onlyForDistribuidoras: ['Energisa'] },
   { key: 'dps_ca_ka', label: 'DPS CA (kA)', type: 'text', required: false, group: 'Energisa GD', onlyForDistribuidoras: ['Energisa'] },
