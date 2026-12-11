@@ -122,7 +122,11 @@ export async function gerarTodosDocumentosZip(
       fileName: `Formulario de Registro ANEEL - ${nome}.pdf`,
       gerar: async () => {
         const { FormularioRegistroANEELPDF } = await import('@/components/templates/FormularioRegistroANEELPDF');
-        return pdf(React.createElement(FormularioRegistroANEELPDF, { projectData })).toBlob();
+        const { shrinkPdfToOnePage } = await import('@/lib/utils/shrinkPdfToOnePage');
+        const { blob } = await shrinkPdfToOnePage((scale) =>
+          pdf(React.createElement(FormularioRegistroANEELPDF, { projectData, scale })).toBlob()
+        );
+        return blob;
       },
     });
     geradores.push({

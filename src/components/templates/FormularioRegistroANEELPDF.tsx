@@ -8,6 +8,9 @@ Font.registerHyphenationCallback(word => [word]);
 
 interface FormularioRegistroANEELPDFProps {
   projectData?: Record<string, any>;
+  // Fator de redução de fonte/espaçamento usado pelo "encolher até caber em
+  // 1 página" (ver src/lib/utils/shrinkPdfToOnePage.ts) — 1 = tamanho normal.
+  scale?: number;
 }
 
 function imgUrl(path: string) {
@@ -83,31 +86,35 @@ const MODALIDADE_LABEL: Record<string, string> = {
 const B = 0.75;
 const BC = '#000000';
 
-const s = StyleSheet.create({
-  page: { fontFamily: 'Helvetica', fontSize: 9, backgroundColor: '#FFFFFF', padding: 24, color: '#000000' },
-  header: { width: '100%', height: 'auto', marginBottom: 10 },
-  frame: { borderWidth: B, borderColor: BC },
-  row: { flexDirection: 'row' },
-  lbl: { width: '40%', fontFamily: 'Helvetica-Bold', fontSize: 9, padding: 5, borderRightWidth: B, borderBottomWidth: B, borderColor: BC },
-  val: { width: '60%', fontSize: 9, padding: 5, borderRightWidth: 0, borderBottomWidth: B, borderColor: BC },
-  valEmpty: { width: '60%', fontSize: 9, padding: 5, color: '#8a8a8a', borderRightWidth: 0, borderBottomWidth: B, borderColor: BC },
-  title: { width: '100%', textAlign: 'center', fontFamily: 'Helvetica-Bold', fontSize: 9.5, padding: '10 24', borderBottomWidth: B, borderColor: BC },
-  bar: { width: '100%', textAlign: 'center', fontFamily: 'Helvetica-Bold', fontSize: 9, padding: 5, borderBottomWidth: B, borderColor: BC },
-  subhead: { width: '100%', textAlign: 'center', fontFamily: 'Helvetica-Bold', fontSize: 9, padding: '7 24', borderBottomWidth: B, borderColor: BC },
-  pair: { flexDirection: 'row', alignItems: 'baseline' },
-  lbl2: { fontFamily: 'Helvetica-Bold', marginLeft: 16 },
-});
+// Estilos dependem do fator de encolhimento (scale) — por isso são gerados
+// por função em vez de StyleSheet.create() fixo no módulo.
+function createStyles(scale: number) {
+  const f = (n: number) => n * scale;
+  const p = (n: number) => Math.max(1, n * scale);
+  return StyleSheet.create({
+    page: { fontFamily: 'Helvetica', fontSize: f(9), backgroundColor: '#FFFFFF', padding: p(24), color: '#000000' },
+    header: { width: '100%', height: 'auto', marginBottom: p(10) },
+    frame: { borderWidth: B, borderColor: BC },
+    row: { flexDirection: 'row' },
+    lbl: { width: '40%', fontFamily: 'Helvetica-Bold', fontSize: f(9), padding: p(5), borderRightWidth: B, borderBottomWidth: B, borderColor: BC },
+    val: { width: '60%', fontSize: f(9), padding: p(5), borderRightWidth: 0, borderBottomWidth: B, borderColor: BC },
+    valEmpty: { width: '60%', fontSize: f(9), padding: p(5), color: '#8a8a8a', borderRightWidth: 0, borderBottomWidth: B, borderColor: BC },
+    title: { width: '100%', textAlign: 'center', fontFamily: 'Helvetica-Bold', fontSize: f(9.5), padding: `${p(10)} ${p(24)}`, borderBottomWidth: B, borderColor: BC },
+    bar: { width: '100%', textAlign: 'center', fontFamily: 'Helvetica-Bold', fontSize: f(9), padding: p(5), borderBottomWidth: B, borderColor: BC },
+    subhead: { width: '100%', textAlign: 'center', fontFamily: 'Helvetica-Bold', fontSize: f(9), padding: `${p(7)} ${p(24)}`, borderBottomWidth: B, borderColor: BC },
+    pair: { flexDirection: 'row', alignItems: 'baseline' },
+    lbl2: { fontFamily: 'Helvetica-Bold', marginLeft: p(16) },
+  });
+}
 
-function Row({ label, value, empty }: { label: string; value: string; empty?: boolean }) {
-  return (
+export function FormularioRegistroANEELPDF({ projectData = {}, scale = 1 }: FormularioRegistroANEELPDFProps) {
+  const s = createStyles(scale);
+  const Row = ({ label, value, empty }: { label: string; value: string; empty?: boolean }) => (
     <View style={s.row}>
       <Text style={s.lbl}>{label}</Text>
       <Text style={empty ? s.valEmpty : s.val}>{value}</Text>
     </View>
   );
-}
-
-export function FormularioRegistroANEELPDF({ projectData = {} }: FormularioRegistroANEELPDFProps) {
   const get = (key: string) => projectData[key] || '';
 
   const modulosList = getAllModulos(projectData);

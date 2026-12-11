@@ -117,10 +117,13 @@ export function FormularioRegistroANEELPreview({ projectData = {} }: FormularioR
     try {
       const { pdf } = await import('@react-pdf/renderer');
       const { FormularioRegistroANEELPDF } = await import('./FormularioRegistroANEELPDF');
+      const { shrinkPdfToOnePage } = await import('@/lib/utils/shrinkPdfToOnePage');
       const React = await import('react');
       const clientName = projectData?.nomeClienteFinal || 'projeto';
       const filename = `Formulário de Registro ANEEL - ${clientName}.pdf`;
-      const blob = await pdf(React.createElement(FormularioRegistroANEELPDF, { projectData })).toBlob();
+      const { blob } = await shrinkPdfToOnePage((scale) =>
+        pdf(React.createElement(FormularioRegistroANEELPDF, { projectData, scale })).toBlob()
+      );
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
