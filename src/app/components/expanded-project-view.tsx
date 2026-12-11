@@ -36,6 +36,7 @@ import {
   Eye,           // 👁 Para visualizar arquivo
   Building2,     // 🏢 Para proprietário do projeto
   Hash,          // # Para disjuntor
+  Loader2,       // ⏳ Para indicar carregamento
 } from 'lucide-react'
 import { useAuth } from "@/lib/hooks/useAuth"
 import { toast } from "@/components/ui/use-toast"
@@ -473,6 +474,7 @@ export const ExpandedProjectView = ({
   const [selectedDistribuidoraGerarProjeto, setSelectedDistribuidoraGerarProjeto] = useState(normalizeDistribuidoraGrupo(project.distribuidora || ''));
   const [showConferirModal, setShowConferirModal] = useState(false);
   const [showSetupModal, setShowSetupModal] = useState(false);
+  const [downloadingAll, setDownloadingAll] = useState(false);
   const [activeTemplatePreview, setActiveTemplatePreview] = useState<string | null>(null);
   // Destino (fora do cartão com rolagem) onde a barra de ferramentas da
   // Planta de Situação é renderizada via portal — libera altura pra prancha.
@@ -1521,6 +1523,41 @@ export const ExpandedProjectView = ({
     } catch (error) {
       devLog.error('[GerarProjeto] Erro ao atualizar distribuidora do projeto:', error);
       toast({ title: "Erro ao atualizar distribuidora", description: 'Tente novamente.', variant: "destructive" });
+    }
+  };
+
+  const handleDownloadAllDocuments = async () => {
+    setDownloadingAll(true);
+    try {
+      const { gerarTodosDocumentosZip } = await import('@/lib/utils/generateAllDocumentsZip');
+      const projectData = { ...gerarProjetoFields, logo_empresa_url: logoEmpresaUrl };
+      const clientName = editedProject.nomeClienteFinal || editedProject.name || project.nomeClienteFinal || project.name || 'Projeto';
+      const { zipBlob, incluidos, pulados } = await gerarTodosDocumentosZip(projectData, selectedDistribuidoraGerarProjeto, clientName);
+
+      const url = URL.createObjectURL(zipBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Documentos - ${clientName}.zip`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      const avisoDispensas = incluidos.includes('Anexo E — Formulário de Solicitação de Acesso')
+        ? ' Observação: o Anexo E foi gerado sem nenhuma dispensa de fluxo marcada — se alguma se aplicar a este projeto, gere-o individualmente.'
+        : '';
+
+      toast({
+        title: `${incluidos.length} documento(s) baixado(s) em .zip`,
+        description: pulados.length > 0
+          ? `Não incluído(s): ${pulados.map(p => `${p.label} (${p.motivo})`).join('; ')}.${avisoDispensas}`
+          : `Todos os documentos disponíveis foram incluídos.${avisoDispensas}`,
+      });
+    } catch (error) {
+      devLog.error('[DownloadAll] Erro ao gerar pacote de documentos:', error);
+      toast({ title: "Erro ao gerar documentos", description: 'Tente novamente.', variant: "destructive" });
+    } finally {
+      setDownloadingAll(false);
     }
   };
 
@@ -3047,6 +3084,23 @@ export const ExpandedProjectView = ({
                                   </span>
                                 </span>
                               </button>
+
+                              {conferirDone && (
+                                <Button
+                                  type="button"
+                                  onClick={handleDownloadAllDocuments}
+                                  disabled={downloadingAll}
+                                  className="ml-auto bg-green-600 hover:bg-green-700 text-white"
+                                  size="sm"
+                                >
+                                  {downloadingAll ? (
+                                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                  ) : (
+                                    <Download className="h-4 w-4 mr-2" />
+                                  )}
+                                  {downloadingAll ? 'Gerando documentos...' : 'Baixar Todos os Documentos (.zip)'}
+                                </Button>
+                              )}
                             </div>
                           );
                         })()}
