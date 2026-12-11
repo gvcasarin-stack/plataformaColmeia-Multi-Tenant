@@ -379,9 +379,11 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
 
   // O retângulo do Padrão de Entrada só cresce quando há DPS a desenhar — do
   // contrário mantém exatamente o tamanho/posição de sempre.
-  const topBX = hasDpsEntrada ? topCX - 163 : topCX - 128;
+  const topBX = hasDpsEntrada ? topCX - 163 : topCX - 143;
   const topBR = hasDpsEntrada ? topCX + 183 : topCX + 128;
   const padraoEntradaBH = hasDpsEntrada ? 200 : 150;
+  // Texto do Ramal de Ligação — mais à esquerda nos dois casos (com e sem DPS)
+  const ramalLigX = topCX - 125;
   const padraoEntradaBottom = 42 + padraoEntradaBH;
   // Legenda do Ramal de Entrada (Energisa) — inserida no vão entre o Padrão de
   // Entrada e o Quadro de Distribuição, que hoje fica vazio. Usa o mesmo padrão
@@ -700,10 +702,10 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
           <text x={topCX + 62} y="88" fontSize="11" fontWeight="bold" textAnchor="middle">MEDIDOR</text>
 
           {/* Ramal de Ligação — drawn AFTER rects so it's visible over white fills */}
-          <text x={topCX - 110} y="78"  fontSize="7.8" fontWeight="bold">Ramal de Ligação</text>
-          <text x={topCX - 110} y="87"  fontSize="7.8" fontWeight="bold">{`Alumínio ${ramalTipo} - 1,0 kV`}</text>
-          <text x={topCX - 110} y="96"  fontSize="7.8">{`${nFaseRL} #${secaoFase}mm² (F)`}</text>
-          <text x={topCX - 110} y="105" fontSize="7.8">{`1 #${secaoNeutro}mm² (N)`}</text>
+          <text x={ramalLigX} y="78"  fontSize="7.8" fontWeight="bold">Ramal de Ligação</text>
+          <text x={ramalLigX} y="87"  fontSize="7.8" fontWeight="bold">{`Alumínio ${ramalTipo} - 1,0 kV`}</text>
+          <text x={ramalLigX} y="96"  fontSize="7.8">{`${nFaseRL} #${secaoFase}mm² (F)`}</text>
+          <text x={ramalLigX} y="105" fontSize="7.8">{`1 #${secaoNeutro}mm² (N)`}</text>
 
           {/* Placa de Advertência (CPFL/Equatorial/Energisa) — dentro do Padrão de
               Entrada. Sem DPS, ao lado esquerdo do D1 (posição de sempre); com DPS,

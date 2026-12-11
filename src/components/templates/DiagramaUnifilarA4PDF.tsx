@@ -10,6 +10,7 @@ import {
   Circle,
   Path,
   Text,
+  Tspan,
   Image,
   View,
 } from '@react-pdf/renderer';
@@ -367,9 +368,11 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
 
   // O retangulo do Padrao de Entrada so cresce quando ha DPS a desenhar — do
   // contrario mantem exatamente o tamanho/posicao de sempre.
-  const topBX = hasDpsEntrada ? topCX - 163 : topCX - 128;
+  const topBX = hasDpsEntrada ? topCX - 163 : topCX - 143;
   const topBR = hasDpsEntrada ? topCX + 183 : topCX + 128;
   const padraoEntradaBH = hasDpsEntrada ? 200 : 150;
+  // Texto do Ramal de Ligacao — mais a esquerda nos dois casos (com e sem DPS)
+  const ramalLigX = topCX - 125;
   const padraoEntradaBottom = 42 + padraoEntradaBH;
   // Legenda do Ramal de Entrada (Energisa) — inserida no vao entre o Padrao de
   // Entrada e o Quadro de Distribuicao, que hoje fica vazio. Usa o mesmo padrao
@@ -586,10 +589,10 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
           <Text x={topCX + 62} y={88} fontSize={11} fontFamily="Helvetica-Bold" textAnchor="middle" fill="#000">MEDIDOR</Text>
 
           {/* Ramal de Ligação — drawn AFTER rects so visible over white fills */}
-          <Text x={topCX - 110} y={78}  fontSize={7.8} fontFamily="Helvetica-Bold" fill="#000">Ramal de Ligacao</Text>
-          <Text x={topCX - 110} y={87}  fontSize={7.8} fontFamily="Helvetica-Bold" fill="#000">{`Aluminio ${ramalTipo} - 1,0 kV`}</Text>
-          <Text x={topCX - 110} y={96}  fontSize={7.8} fill="#000">{`${nFaseRL} #${secaoFase}mm² (F)`}</Text>
-          <Text x={topCX - 110} y={105} fontSize={7.8} fill="#000">{`1 #${secaoNeutro}mm² (N)`}</Text>
+          <Text x={ramalLigX} y={78}  fontSize={7.8} fontFamily="Helvetica-Bold" fill="#000">Ramal de Ligacao</Text>
+          <Text x={ramalLigX} y={87}  fontSize={7.8} fontFamily="Helvetica-Bold" fill="#000">{`Aluminio ${ramalTipo} - 1,0 kV`}</Text>
+          <Text x={ramalLigX} y={96}  fontSize={7.8} fill="#000">{`${nFaseRL} #${secaoFase}mm² (F)`}</Text>
+          <Text x={ramalLigX} y={105} fontSize={7.8} fill="#000">{`1 #${secaoNeutro}mm² (N)`}</Text>
 
           {/* D1 on main vertical line — com DPS, sobe para a altura de onde antes
               ficava a derivacao do DPS (um pouco abaixo dela). */}
@@ -738,13 +741,13 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
           <Line x1={467} y1={534} x2={467} y2={651} stroke="#000" strokeWidth={1} />
 
           {/* Left annotation — moved closer to inversor (x=150) */}
-          <Text x={150} y={557} fontSize={7.5} fill="#000"><Text style={{ fontFamily: 'Helvetica-Bold' }}>Marca: </Text>{invFab}</Text>
-          <Text x={150} y={564} fontSize={7.5} fill="#000"><Text style={{ fontFamily: 'Helvetica-Bold' }}>Modelo: </Text>{invMod}</Text>
-          <Text x={150} y={571} fontSize={7.5} fill="#000"><Text style={{ fontFamily: 'Helvetica-Bold' }}>Potencia: </Text>{invPot} kW</Text>
-          <Text x={150} y={578} fontSize={7.5} fill="#000"><Text style={{ fontFamily: 'Helvetica-Bold' }}>Entrada - Tensao max: </Text>{invVccMax} Vcc</Text>
-          <Text x={150} y={585} fontSize={7.5} fill="#000">  <Text style={{ fontFamily: 'Helvetica-Bold' }}>- Corrente max: </Text>{invIccMax} A</Text>
-          <Text x={150} y={592} fontSize={7.5} fill="#000"><Text style={{ fontFamily: 'Helvetica-Bold' }}>Saida - Tensao: </Text>{tensaoNom} Vca</Text>
-          <Text x={150} y={599} fontSize={7.5} fill="#000">  <Text style={{ fontFamily: 'Helvetica-Bold' }}>- Corrente: </Text>{invCorrOut} A</Text>
+          <Text x={150} y={557} fontSize={7.5} fill="#000"><Tspan style={{ fontFamily: 'Helvetica-Bold' }}>Marca: </Tspan>{invFab}</Text>
+          <Text x={150} y={564} fontSize={7.5} fill="#000"><Tspan style={{ fontFamily: 'Helvetica-Bold' }}>Modelo: </Tspan>{invMod}</Text>
+          <Text x={150} y={571} fontSize={7.5} fill="#000"><Tspan style={{ fontFamily: 'Helvetica-Bold' }}>Potencia: </Tspan>{invPot} kW</Text>
+          <Text x={150} y={578} fontSize={7.5} fill="#000"><Tspan style={{ fontFamily: 'Helvetica-Bold' }}>Entrada - Tensao max: </Tspan>{invVccMax} Vcc</Text>
+          <Text x={150} y={585} fontSize={7.5} fill="#000">  <Tspan style={{ fontFamily: 'Helvetica-Bold' }}>- Corrente max: </Tspan>{invIccMax} A</Text>
+          <Text x={150} y={592} fontSize={7.5} fill="#000"><Tspan style={{ fontFamily: 'Helvetica-Bold' }}>Saida - Tensao: </Tspan>{tensaoNom} Vca</Text>
+          <Text x={150} y={599} fontSize={7.5} fill="#000">  <Tspan style={{ fontFamily: 'Helvetica-Bold' }}>- Corrente: </Tspan>{invCorrOut} A</Text>
           <Text x={150} y={606} fontSize={7.5} fontFamily="Helvetica-Bold" fill="#000">Ver datasheet para mais detalhes</Text>
 
           {/* Protection relay boxes — raised so column midpoint aligns with inversor horizontal (y=581) */}
