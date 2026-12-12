@@ -381,7 +381,7 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
   // contrário mantém exatamente o tamanho/posição de sempre.
   const topBX = hasDpsEntrada ? topCX - 163 : topCX - 143;
   const topBR = hasDpsEntrada ? topCX + 183 : topCX + 128;
-  const padraoEntradaBH = hasDpsEntrada ? 200 : 150;
+  const padraoEntradaBH = hasDpsEntrada ? 215 : 165;
   // Texto do Ramal de Ligação — mais à esquerda nos dois casos (com e sem DPS)
   const ramalLigX = topCX - 125;
   const padraoEntradaBottom = 42 + padraoEntradaBH;
@@ -657,18 +657,18 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
               início da legenda (legendX), encostando nela; agora para sempre
               antes, com uma folga de 15. */}
           <line
-            x1={isMultiInv ? 144 : 90} y1="28"
-            x2={isMultiInv ? Math.min(756, legendX - 15) : 490} y2="28"
+            x1={isMultiInv ? 144 : 90} y1="8"
+            x2={isMultiInv ? Math.min(756, legendX - 15) : 490} y2="8"
             stroke="#000" strokeWidth="1.8"
           />
-          <text x={topCX} y="21" fontSize="10" fontWeight="bold" textAnchor="middle">REDE DE BAIXA TENSÃO</text>
+          <text x={topCX} y="1" fontSize="10" fontWeight="bold" textAnchor="middle">REDE DE BAIXA TENSÃO</text>
 
           {/* Ponto de entrega */}
-          <line    x1={topCX} y1="28" x2={topCX} y2="44" stroke="#000" strokeWidth="1" />
-          <polygon points={`${topCX - 5},28 ${topCX + 5},28 ${topCX},40`} fill="#000" />
-          <text x={topCX + 8} y="37" fontSize="8.5">PONTO DE ENTREGA</text>
-          <text x={topCX + 8} y="47" fontSize="8.5">ACESSADA</text>
-          <text x={topCX + 8} y="57" fontSize="8.5">ACESSANTE</text>
+          <line    x1={topCX} y1="8" x2={topCX} y2="24" stroke="#000" strokeWidth="1" />
+          <polygon points={`${topCX - 5},8 ${topCX + 5},8 ${topCX},20`} fill="#000" />
+          <text x={topCX + 8} y="17" fontSize="8.5">PONTO DE ENTREGA</text>
+          <text x={topCX + 8} y="27" fontSize="8.5">ACESSADA</text>
+          <text x={topCX + 8} y="37" fontSize="8.5">ACESSANTE</text>
 
           {/* ═══════════════ PADRÃO DE ENTRADA ═══════════════ */}
           <rect x={topBX} y="42" width={topBR - topBX} height={padraoEntradaBH} fill="white" stroke="#000" strokeWidth="1.2" />
