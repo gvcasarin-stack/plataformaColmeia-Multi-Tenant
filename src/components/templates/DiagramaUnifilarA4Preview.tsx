@@ -683,8 +683,8 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
           <text x={topCX + 66} y="67" fontSize="8"   textAnchor="middle">(caixa de medição)</text>
           {/* ACESSADA/ACESSANTE — em cima do retângulo (acima da borda superior,
               não dentro da caixa), coladas na borda direita */}
-          <text x={topBR - 6} y="26" fontSize="7" textAnchor="end">ACESSADA</text>
-          <text x={topBR - 6} y="35" fontSize="7" textAnchor="end">ACESSANTE</text>
+          <text x={topBR - 6} y="30" fontSize="7" textAnchor="end">ACESSADA</text>
+          <text x={topBR - 6} y="41" fontSize="7" textAnchor="end">ACESSANTE</text>
           </g>
 
           {/* ═══════════════ PLACA DE ADVERTÊNCIA (CPFL) — ao lado esquerdo do PADRÃO DE ENTRADA (fixa, não desloca) ═══════════════ */}
