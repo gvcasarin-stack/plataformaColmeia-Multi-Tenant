@@ -327,6 +327,11 @@ export default function PreferenciasPage() {
   const [uploadingClientLogo, setUploadingClientLogo] = useState(false);
   const [removingClientLogoId, setRemovingClientLogoId] = useState<string | null>(null);
   const [novaLogoClienteNome, setNovaLogoClienteNome] = useState('');
+  // Arquivo escolhido mas ainda não enviado — fica "em espera" (só no navegador)
+  // até o nome ser preenchido e confirmado em "Salvar".
+  const [stagedLogoFile, setStagedLogoFile] = useState<File | null>(null);
+  const [stagedLogoPreviewUrl, setStagedLogoPreviewUrl] = useState<string | null>(null);
+  const [stagedLogoNomeError, setStagedLogoNomeError] = useState(false);
 
   // Estado para Precificação Manual
   const [precificacaoManual, setPrecificacaoManual] = useState(false);
@@ -632,23 +637,41 @@ Assim sendo, durante o prazo de 1 (um) ano, contado a partir da data de assinatu
     }
   };
 
-  const handleClientLogoUpload = async (file: File) => {
+  // Escolher o arquivo só deixa ele "em espera" (preview local, nada enviado
+  // ainda) — dá pra preencher o nome antes ou depois, sem risco de erro.
+  const handleStageClientLogoFile = (file: File) => {
+    setStagedLogoFile(file);
+    setStagedLogoPreviewUrl(URL.createObjectURL(file));
+    setNovaLogoClienteNome('');
+    setStagedLogoNomeError(false);
+  };
+
+  const handleCancelStagedLogo = () => {
+    if (stagedLogoPreviewUrl) URL.revokeObjectURL(stagedLogoPreviewUrl);
+    setStagedLogoFile(null);
+    setStagedLogoPreviewUrl(null);
+    setNovaLogoClienteNome('');
+    setStagedLogoNomeError(false);
+  };
+
+  const handleConfirmStagedLogo = async () => {
     const nome = novaLogoClienteNome.trim();
     if (!nome) {
-      toast({ title: 'Informe o nome do cliente', description: 'O nome identifica a logo na lista e no Conferir Informações.', variant: 'destructive' });
+      setStagedLogoNomeError(true);
       return;
     }
+    if (!stagedLogoFile) return;
     setUploadingClientLogo(true);
     try {
       const form = new FormData();
-      form.append('file', file);
+      form.append('file', stagedLogoFile);
       form.append('nome', nome);
       const res = await fetch('/api/admin/config/logos', { method: 'POST', body: form });
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.error || 'Erro ao enviar logo');
       setClientLogos(prev => [json.item, ...prev]);
-      setNovaLogoClienteNome('');
       toast({ title: 'Logo adicionada à galeria.' });
+      handleCancelStagedLogo();
     } catch (err: any) {
       toast({ title: 'Erro ao enviar logo', description: err.message, variant: 'destructive' });
     } finally {
@@ -1541,31 +1564,49 @@ Assim sendo, durante o prazo de 1 (um) ano, contado a partir da data de assinatu
                   No <strong>Conferir Informações</strong> de cada projeto você escolhe qual logo usar nos documentos — a da empresa ou uma destas.
                 </p>
 
-                <div className="flex flex-wrap items-end gap-2 rounded-[10px] border border-dashed border-slate-300 p-3 dark:border-slate-600">
-                  <div className="min-w-[220px] flex-1">
-                    <label htmlFor="pref-nova-logo-nome" className={labelClass}>Nome do cliente</label>
-                    <input
-                      id="pref-nova-logo-nome"
-                      className={inputClass}
-                      value={novaLogoClienteNome}
-                      onChange={(e) => setNovaLogoClienteNome(e.target.value)}
-                      placeholder="Ex: Empresa XYZ"
-                    />
-                  </div>
-                  <label className={cn(
-                    'flex h-10 cursor-pointer items-center gap-1.5 rounded-md border border-indigo-200 bg-indigo-50 px-3 text-[13px] font-semibold text-indigo-700 transition-colors hover:border-indigo-300 dark:border-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300',
-                    uploadingClientLogo && 'pointer-events-none opacity-60'
-                  )}>
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                      className="sr-only"
-                      onChange={(e) => { const f = e.target.files?.[0]; if (f) handleClientLogoUpload(f); e.target.value = ''; }}
-                      disabled={uploadingClientLogo}
-                    />
-                    {uploadingClientLogo ? <Loader2 className="h-4 w-4 animate-spin" /> : <PlusCircle className="h-4 w-4" />}
-                    {uploadingClientLogo ? 'Enviando...' : 'Adicionar logo'}
-                  </label>
+                <div className="rounded-[10px] border border-dashed border-slate-300 p-3 dark:border-slate-600">
+                  {!stagedLogoFile ? (
+                    <label className="flex h-10 w-fit cursor-pointer items-center gap-1.5 rounded-md border border-indigo-200 bg-indigo-50 px-3 text-[13px] font-semibold text-indigo-700 transition-colors hover:border-indigo-300 dark:border-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300">
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                        className="sr-only"
+                        onChange={(e) => { const f = e.target.files?.[0]; if (f) handleStageClientLogoFile(f); e.target.value = ''; }}
+                      />
+                      <PlusCircle className="h-4 w-4" />
+                      Adicionar logo
+                    </label>
+                  ) : (
+                    <div className="flex flex-wrap items-end gap-3">
+                      <div className="flex h-16 w-24 flex-shrink-0 items-center justify-center overflow-hidden rounded-md border border-slate-200 bg-white dark:border-slate-700">
+                        <img src={stagedLogoPreviewUrl || ''} alt="Pré-visualização da logo" className="max-h-full max-w-full object-contain" />
+                      </div>
+                      <div className="min-w-[220px] flex-1">
+                        <label htmlFor="pref-nova-logo-nome" className={labelClass}>Nome do cliente</label>
+                        <input
+                          id="pref-nova-logo-nome"
+                          autoFocus
+                          className={cn(inputClass, stagedLogoNomeError && 'border-red-500 bg-red-50 dark:bg-red-900/20')}
+                          value={novaLogoClienteNome}
+                          onChange={(e) => { setNovaLogoClienteNome(e.target.value); if (stagedLogoNomeError) setStagedLogoNomeError(false); }}
+                          placeholder="Ex: Empresa XYZ"
+                          disabled={uploadingClientLogo}
+                        />
+                        {stagedLogoNomeError && (
+                          <p className="mt-1 text-[11.5px] text-red-600">Preencha o nome do cliente para salvar.</p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button type="button" size="sm" onClick={handleConfirmStagedLogo} disabled={uploadingClientLogo}>
+                          {uploadingClientLogo && <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />}
+                          Salvar
+                        </Button>
+                        <button type="button" className={linkClass} onClick={handleCancelStagedLogo} disabled={uploadingClientLogo}>
+                          Cancelar
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {loadingClientLogos ? (
