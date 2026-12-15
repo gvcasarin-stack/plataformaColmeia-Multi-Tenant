@@ -580,8 +580,8 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
           <Text x={topCX + 66} y={67} fontSize={8} textAnchor="middle" fill="#000">(caixa de medicao)</Text>
           {/* ACESSADA/ACESSANTE — em cima do retangulo (acima da borda superior,
               nao dentro da caixa), coladas na borda direita */}
-          <Text x={topBR - 6} y={30} fontSize={7} textAnchor="end" fill="#000">ACESSADA</Text>
-          <Text x={topBR - 6} y={41} fontSize={7} textAnchor="end" fill="#000">ACESSANTE</Text>
+          <Text x={topBR - 6} y={33} fontSize={7} textAnchor="end" fill="#000">ACESSADA</Text>
+          <Text x={topBR - 6} y={44} fontSize={7} textAnchor="end" fill="#000">ACESSANTE</Text>
           </G>
 
           {/* ═══ PLACA DE ADVERTENCIA (CPFL) — fixa, não desloca — texto ao lado esquerdo do PADRAO DE ENTRADA (imagem fica fora do Svg, ver bloco de posicionamento absoluto abaixo) ═══ */}
