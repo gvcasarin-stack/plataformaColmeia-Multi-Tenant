@@ -681,10 +681,10 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
           <rect x={topBX} y="42" width={topBR - topBX} height={padraoEntradaBH} fill="white" stroke="#000" strokeWidth="1.2" />
           <text x={topCX + 66} y="57" fontSize="9.5" fontWeight="bold" textAnchor="middle">PADRÃO DE ENTRADA</text>
           <text x={topCX + 66} y="67" fontSize="8"   textAnchor="middle">(caixa de medição)</text>
-          {/* ACESSADA/ACESSANTE — canto superior direito do retângulo (ACESSADA
-              em cima, ACESSANTE embaixo, ambas coladas na borda direita) */}
-          <text x={topBR - 6} y="50" fontSize="7" textAnchor="end">ACESSADA</text>
-          <text x={topBR - 6} y="59" fontSize="7" textAnchor="end">ACESSANTE</text>
+          {/* ACESSADA/ACESSANTE — em cima do retângulo (acima da borda superior,
+              não dentro da caixa), coladas na borda direita */}
+          <text x={topBR - 6} y="26" fontSize="7" textAnchor="end">ACESSADA</text>
+          <text x={topBR - 6} y="35" fontSize="7" textAnchor="end">ACESSANTE</text>
           </g>
 
           {/* ═══════════════ PLACA DE ADVERTÊNCIA (CPFL) — ao lado esquerdo do PADRÃO DE ENTRADA (fixa, não desloca) ═══════════════ */}
