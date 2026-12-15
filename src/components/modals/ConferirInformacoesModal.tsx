@@ -14,8 +14,10 @@ import {
   User, CreditCard, MapPin, Factory, Zap, Plug, Info,
   Package, Settings, Building, Upload, ImageIcon, FolderArchive, Calendar,
   ClipboardList, Search, ChevronDown, ChevronRight, ChevronsDown, ChevronsUp,
-  HelpCircle, Eye, EyeOff, ArrowRight, Copy, CloudUpload, Check
+  HelpCircle, Eye, EyeOff, ArrowRight, Copy, CloudUpload, Check, Loader2
 } from 'lucide-react';
+import { toast } from '@/components/ui/use-toast';
+import { cn } from '@/lib/utils';
 import { EquipamentoListEditor } from './EquipamentoListEditor';
 import { RelacaoCargasEditor } from './RelacaoCargasEditor';
 import { getAllModulos, getAllInversores, parseStringsModulos, getAllCargas, isModuloPreenchido, isInversorPreenchido } from '@/lib/utils/equipmentParser';
@@ -60,7 +62,7 @@ const ESTADOS_BR = [
 // irrelevantes para essa distribuidora.
 const ESTADOS_ENERGISA = ['AC', 'MG', 'MS', 'MT', 'PB', 'PR', 'RJ', 'RO', 'SP', 'SE', 'TO'];
 
-type FieldType = 'text' | 'number' | 'select' | 'select_or_custom' | 'date' | 'image' | 'acervo_select' | 'default_with_custom' | 'strings_config' | 'cpfl_padrao_select';
+type FieldType = 'text' | 'number' | 'select' | 'select_or_custom' | 'date' | 'image' | 'acervo_select' | 'default_with_custom' | 'strings_config' | 'cpfl_padrao_select' | 'logo_picker';
 
 interface FieldDef {
   key: string;
@@ -95,6 +97,7 @@ const GROUP_DOCS: Record<string, string[]> = {
   'Planta de Situação': ['planta'],
   'Dimensionamento dos Cabos CC': ['unifilar'],
   'Energisa GD': ['energisa-gd'],
+  'Logo nas Pranchas': ['unifilar', 'planta'],
 };
 
 const DOC_FILTER_OPTIONS: { value: string; label: string }[] = [
@@ -648,6 +651,10 @@ const FIELD_DEFINITIONS: FieldDef[] = [
 
   // Planta de Situação (Imagem)
   { key: 'planta_situacao_url', label: 'Imagem da Planta de Situação', icon: <ImageIcon className="h-3.5 w-3.5" />, type: 'image', required: false, group: 'Planta de Situação', onlyForDistribuidoras: ['Equatorial'] },
+
+  // Logo usada no selo das pranchas (Diagrama Unifilar, Diagrama de Blocos, Planta de
+  // Situação, Padrão de Entrada Energisa) — vazio usa a logo padrão da empresa.
+  { key: 'logo_documentos_url', label: 'Logo nos Documentos', icon: <ImageIcon className="h-3.5 w-3.5" />, type: 'logo_picker', required: false, group: 'Logo nas Pranchas' },
 ];
 
 interface ConferirInformacoesModalProps {
@@ -656,6 +663,15 @@ interface ConferirInformacoesModalProps {
   fields: Record<string, any>;
   onSave: (updatedFields: Record<string, any>) => Promise<void>;
   projectId?: string;
+  // Logo padrão do tenant (Preferências > Documentos > "Logo nas pranchas"),
+  // usada quando o projeto não tem uma logo própria escolhida.
+  logoEmpresaUrlPadrao?: string;
+}
+
+interface TenantLogoItem {
+  id: string;
+  nome: string;
+  url: string;
 }
 
 interface AcervoItem {
@@ -957,12 +973,13 @@ function BeneficiariasRateioSection({ formaAlocacao, beneficiarias, onChangeForm
   );
 }
 
-export function ConferirInformacoesModal({ open, onClose, fields, onSave, projectId }: ConferirInformacoesModalProps) {
+export function ConferirInformacoesModal({ open, onClose, fields, onSave, projectId, logoEmpresaUrlPadrao }: ConferirInformacoesModalProps) {
   const [localFields, setLocalFields] = useState<Record<string, any>>({ ...fields });
   const [skippedFields, setSkippedFields] = useState<Set<string>>(() => initSkippedFields(fields));
   const [customOverrides, setCustomOverrides] = useState<Set<string>>(new Set());
   const [isSaving, setIsSaving] = useState(false);
   const [plantaPreview, setPlantaPreview] = useState<string | null>(fields.planta_situacao_url || null);
+  const [logoPickerOpen, setLogoPickerOpen] = useState(false);
   const [plantaFile, setPlantaFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [acervoItems, setAcervoItems] = useState<Record<string, AcervoItem[]>>({});
@@ -1727,6 +1744,31 @@ export function ConferirInformacoesModal({ open, onClose, fields, onSave, projec
       if (live !== undefined && live !== '') value = live;
     }
     const isSkipped = skippedFields.has(field.key);
+
+    if (field.type === 'logo_picker') {
+      const logoAtual = value || '';
+      return (
+        <div className={cn('flex items-center gap-3', isSkipped ? 'opacity-40 pointer-events-none' : '')}>
+          <div className="flex h-14 w-24 flex-shrink-0 items-center justify-center overflow-hidden rounded-md border border-gray-200 bg-white dark:border-gray-700">
+            {logoAtual ? (
+              <img src={logoAtual} alt="Logo escolhida" className="max-h-full max-w-full object-contain" />
+            ) : logoEmpresaUrlPadrao ? (
+              <img src={logoEmpresaUrlPadrao} alt="Logo da empresa (padrão)" className="max-h-full max-w-full object-contain" />
+            ) : (
+              <span className="text-[10px] text-gray-400">Sem logo</span>
+            )}
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-xs text-gray-600 dark:text-gray-300">
+              {logoAtual ? 'Logo própria selecionada para este projeto.' : 'Usando a logo padrão da empresa.'}
+            </span>
+            <Button size="sm" variant="outline" className="text-xs w-fit" onClick={() => setLogoPickerOpen(true)}>
+              <ImageIcon className="h-3 w-3 mr-1" /> Escolher logo…
+            </Button>
+          </div>
+        </div>
+      );
+    }
 
     if (field.type === 'image') {
       return (
@@ -2794,7 +2836,156 @@ export function ConferirInformacoesModal({ open, onClose, fields, onSave, projec
         </DialogFooter>
       </DialogContent>
     </Dialog>
+
+    <LogoPickerDialog
+      open={logoPickerOpen}
+      onClose={() => setLogoPickerOpen(false)}
+      logoEmpresaUrlPadrao={logoEmpresaUrlPadrao}
+      nomeSugerido={localFields.nomeClienteFinal || ''}
+      onSelect={(url) => { handleFieldChange('logo_documentos_url', url); setLogoPickerOpen(false); }}
+    />
     </TooltipProvider>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Modal de seleção de logo (empresa, galeria do tenant ou upload direto) —
+// usado pelo campo "Logo nos Documentos" (grupo "Logo nas Pranchas").
+// ═══════════════════════════════════════════════════════════════════════════
+interface LogoPickerDialogProps {
+  open: boolean;
+  onClose: () => void;
+  logoEmpresaUrlPadrao?: string;
+  nomeSugerido?: string;
+  onSelect: (url: string) => void;
+}
+
+function LogoPickerDialog({ open, onClose, logoEmpresaUrlPadrao, nomeSugerido, onSelect }: LogoPickerDialogProps) {
+  const [items, setItems] = useState<TenantLogoItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [nome, setNome] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setNome(nomeSugerido || '');
+    setLoading(true);
+    fetch('/api/admin/config/logos')
+      .then(res => res.json())
+      .then(json => { if (json.success) setItems(json.items || []); })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [open, nomeSugerido]);
+
+  const handleUpload = async (file: File) => {
+    const nomeFinal = nome.trim();
+    if (!nomeFinal) {
+      toast({ title: 'Informe um nome para a logo', description: 'Ex: o nome do cliente.', variant: 'destructive' });
+      return;
+    }
+    setUploading(true);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      form.append('nome', nomeFinal);
+      const res = await fetch('/api/admin/config/logos', { method: 'POST', body: form });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error || 'Erro ao enviar logo');
+      setItems(prev => [json.item, ...prev]);
+      onSelect(json.item.url);
+    } catch (err: any) {
+      toast({ title: 'Erro ao enviar logo', description: err.message, variant: 'destructive' });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Escolher logo para os documentos</DialogTitle>
+          <DialogDescription>
+            Usada no selo do Diagrama Unifilar, Diagrama de Blocos, Planta de Situação e Padrão de Entrada deste projeto.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          <div>
+            <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-2">PADRÃO</p>
+            <button
+              type="button"
+              onClick={() => onSelect('')}
+              className="flex w-full items-center gap-3 rounded-md border border-gray-200 p-2.5 text-left hover:border-blue-400 hover:bg-blue-50 dark:border-gray-700 dark:hover:bg-blue-900/20"
+            >
+              <div className="flex h-12 w-20 flex-shrink-0 items-center justify-center overflow-hidden rounded bg-white border border-gray-100">
+                {logoEmpresaUrlPadrao ? (
+                  <img src={logoEmpresaUrlPadrao} alt="Logo da empresa" className="max-h-full max-w-full object-contain" />
+                ) : (
+                  <span className="text-[9px] text-gray-400">Sem logo</span>
+                )}
+              </div>
+              <span className="text-sm font-medium">Logo da Empresa (padrão)</span>
+            </button>
+          </div>
+
+          <div>
+            <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-2">LOGOS DE CLIENTES</p>
+            {loading ? (
+              <p className="text-xs text-gray-400 italic">Carregando...</p>
+            ) : items.length === 0 ? (
+              <p className="text-xs text-gray-400 italic">Nenhuma logo de cliente cadastrada ainda.</p>
+            ) : (
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {items.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => onSelect(item.url)}
+                    className="flex flex-col items-center gap-1 rounded-md border border-gray-200 p-2 hover:border-blue-400 hover:bg-blue-50 dark:border-gray-700 dark:hover:bg-blue-900/20"
+                  >
+                    <div className="flex h-12 w-full items-center justify-center overflow-hidden rounded bg-white border border-gray-100">
+                      <img src={item.url} alt={item.nome} className="max-h-full max-w-full object-contain" />
+                    </div>
+                    <span className="w-full truncate text-center text-[11px] font-medium">{item.nome}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-md border border-dashed border-gray-300 dark:border-gray-700 p-3 space-y-2">
+            <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">ENVIAR NOVA LOGO</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                value={nome}
+                onChange={(e) => setNome(e.target.value)}
+                placeholder="Nome do cliente"
+                className="h-9 flex-1 min-w-[160px] rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-400"
+              />
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                className="hidden"
+                onChange={(e) => { const f = e.target.files?.[0]; if (f) handleUpload(f); e.target.value = ''; }}
+                disabled={uploading}
+              />
+              <Button type="button" size="sm" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
+                {uploading ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Upload className="h-3.5 w-3.5 mr-1" />}
+                {uploading ? 'Enviando...' : 'Selecionar imagem'}
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>Fechar</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

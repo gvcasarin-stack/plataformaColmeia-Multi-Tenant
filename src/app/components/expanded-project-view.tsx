@@ -539,6 +539,7 @@ export const ExpandedProjectView = ({
     responsavel_registro: (project as any).responsavel_registro || '',
     data_documento: (project as any).data_documento || '',
     secao_aterramento_mm2: (project as any).secao_aterramento_mm2 || '',
+    logo_documentos_url: (project as any).logo_documentos_url || '',
     // Formulário de Solicitação de Acesso
     cliente_cep: (project as any).cliente_cep || '',
     cliente_email: (project as any).cliente_email || '',
@@ -1530,7 +1531,7 @@ export const ExpandedProjectView = ({
     setDownloadingAll(true);
     try {
       const { gerarTodosDocumentosZip } = await import('@/lib/utils/generateAllDocumentsZip');
-      const projectData = { ...gerarProjetoFields, logo_empresa_url: logoEmpresaUrl };
+      const projectData = { ...gerarProjetoFields, logo_empresa_url: gerarProjetoFields.logo_documentos_url || logoEmpresaUrl };
       const clientName = editedProject.nomeClienteFinal || editedProject.name || project.nomeClienteFinal || project.name || 'Projeto';
       const { zipBlob, incluidos, pulados } = await gerarTodosDocumentosZip(projectData, selectedDistribuidoraGerarProjeto, clientName);
 
@@ -3132,6 +3133,7 @@ export const ExpandedProjectView = ({
                         fields={gerarProjetoFields}
                         onSave={handleSaveConferirModal}
                         projectId={project.id}
+                        logoEmpresaUrlPadrao={logoEmpresaUrl}
                       />
 
                       {selectedDistribuidoraGerarProjeto ? (
@@ -3564,7 +3566,7 @@ export const ExpandedProjectView = ({
                               </h3>
                               <div className="rounded-md border border-emerald-200 dark:border-emerald-700 p-4 max-h-[700px] overflow-y-auto">
                                 <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg p-4">
-                                  <PadraoEntradaEnergisaPreview projectData={{ ...gerarProjetoFields, logo_empresa_url: logoEmpresaUrl }} />
+                                  <PadraoEntradaEnergisaPreview projectData={{ ...gerarProjetoFields, logo_empresa_url: gerarProjetoFields.logo_documentos_url || logoEmpresaUrl }} />
                                 </div>
                               </div>
                             </div>
@@ -3602,7 +3604,7 @@ export const ExpandedProjectView = ({
                               </h3>
                               <div className="rounded-md border border-purple-200 dark:border-purple-700 p-4 max-h-[700px] overflow-y-auto">
                                 <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg p-4">
-                                  <DiagramaBlocosPreview projectData={{ ...gerarProjetoFields, logo_empresa_url: logoEmpresaUrl }} />
+                                  <DiagramaBlocosPreview projectData={{ ...gerarProjetoFields, logo_empresa_url: gerarProjetoFields.logo_documentos_url || logoEmpresaUrl }} />
                                 </div>
                               </div>
                             </div>
@@ -3616,7 +3618,7 @@ export const ExpandedProjectView = ({
                               </h3>
                               <div className="rounded-md border border-indigo-200 dark:border-indigo-700 p-4 max-h-[900px] overflow-y-auto">
                                 <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg p-4">
-                                  <DiagramaUnifilarA4Preview projectData={{ ...gerarProjetoFields, logo_empresa_url: logoEmpresaUrl }} />
+                                  <DiagramaUnifilarA4Preview projectData={{ ...gerarProjetoFields, logo_empresa_url: gerarProjetoFields.logo_documentos_url || logoEmpresaUrl }} />
                                 </div>
                               </div>
                             </div>
@@ -3633,7 +3635,7 @@ export const ExpandedProjectView = ({
                               <div className="rounded-md border border-teal-200 dark:border-teal-700 p-4 max-h-[900px] overflow-y-auto">
                                 <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg p-4">
                                   <PlantaSituacaoA4Preview
-                                    projectData={{ ...gerarProjetoFields, logo_empresa_url: logoEmpresaUrl }}
+                                    projectData={{ ...gerarProjetoFields, logo_empresa_url: gerarProjetoFields.logo_documentos_url || logoEmpresaUrl }}
                                     toolbarPortalTarget={plantaToolbarSlot}
                                     onSaveConfig={async (config) => {
                                       const serialized = JSON.stringify(config);

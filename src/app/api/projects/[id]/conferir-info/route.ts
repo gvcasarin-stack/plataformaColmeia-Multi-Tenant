@@ -51,6 +51,8 @@ const CONFERIR_FIELDS = [
   'material_poste_padrao',
   // Energisa GD — Demanda Contratada (campos próprios, antes reaproveitavam carga_declarada_kw)
   'demanda_contratada_kw', 'demanda_contratada_kwg',
+  // Logo escolhida para os documentos deste projeto (vazio = logo padrão da empresa)
+  'logo_documentos_url',
 ];
 
 // GET: Diagnóstico — colar no navegador para ver o estado do projeto
@@ -212,6 +214,11 @@ export async function PUT(
         if (value !== undefined && value !== null && value !== '') {
           updateData[dbColumn] = value;
           mappedFields.push(`${key} -> ${dbColumn} = ${JSON.stringify(value).substring(0, 50)}`);
+        } else if (dbColumn === 'logo_documentos_url' && value === '') {
+          // Caso especial: string vazia aqui significa "voltar para a logo padrão da
+          // empresa" (escolha explícita no seletor de logo), não "campo não preenchido".
+          updateData[dbColumn] = null;
+          mappedFields.push(`${key} -> ${dbColumn} = null (logo padrão)`);
         }
       } else {
         missingColumns.push(dbColumn);

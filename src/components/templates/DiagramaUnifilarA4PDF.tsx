@@ -369,7 +369,13 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
   // O retangulo do Padrao de Entrada so cresce quando ha DPS a desenhar — do
   // contrario mantem exatamente o tamanho/posicao de sempre.
   const topBX = hasDpsEntrada ? topCX - 163 : topCX - 143;
-  const topBR = hasDpsEntrada ? topCX + 183 : topCX + 128;
+  // Borda direita "original" do retangulo — usada so para ancorar a LEGENDA
+  // (legendX abaixo), que nao pode se mover quando o retangulo e alargado.
+  const topBREntradaOriginal = hasDpsEntrada ? topCX + 183 : topCX + 128;
+  // Alargado para a direita (ACESSADA/ACESSANTE passam a ficar no canto
+  // superior direito do retangulo, precisam desse espaco extra).
+  const PADRAO_ENTRADA_RIGHT_EXTRA = 50;
+  const topBR = topBREntradaOriginal + PADRAO_ENTRADA_RIGHT_EXTRA;
   const padraoEntradaBH = hasDpsEntrada ? 215 : 165;
   // Texto do Ramal de Ligacao — mais a esquerda nos dois casos (com e sem DPS)
   const ramalLigX = topCX - 125;
@@ -424,7 +430,7 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
   // legenda ficava proxima demais e era sobrescrita pela barra do Quadro de
   // Distribuicao. A borda direita da legenda (legendX + largura) foi mantida
   // igual (115+178 = 55+238), entao nada mais no desenho precisa mudar.
-  const legendX = topBR + 115;
+  const legendX = topBREntradaOriginal + 115;
   const legendW = 178;
   const isSaidaAgrupada = isMultiInv && fv(pd.setup_configuracao_saidas) === 'agrupadas';
   const miInvShift = isSaidaAgrupada ? 75 : 0;
@@ -560,16 +566,22 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
           />
           <Text x={topCX} y={1} fontSize={10} fontFamily="Helvetica-Bold" textAnchor="middle" fill="#000">REDE DE BAIXA TENSAO</Text>
 
-          <Line x1={topCX} y1={8} x2={topCX} y2={24} stroke="#000" strokeWidth={1} />
+          {/* Linha vertical continua da Rede ate o retangulo do Padrao de Entrada —
+              sem interrupcao visual (antes parava em y=24, deixando um vao ate a
+              caixa comecar em y=42). A seta (triangulo) continua marcando o ponto
+              de entrega, so a linha embaixo dela que agora emenda com a caixa. */}
+          <Line x1={topCX} y1={8} x2={topCX} y2={42} stroke="#000" strokeWidth={1} />
           <Polygon points={`${topCX - 5},8 ${topCX + 5},8 ${topCX},20`} fill="#000" />
-          <Text x={topCX + 8} y={17} fontSize={8.5} fill="#000">PONTO DE ENTREGA</Text>
-          <Text x={topCX + 8} y={27} fontSize={8.5} fill="#000">ACESSADA</Text>
-          <Text x={topCX + 8} y={37} fontSize={8.5} fill="#000">ACESSANTE</Text>
+          <Text x={topCX + 8} y={24} fontSize={8.5} fill="#000">PONTO DE ENTREGA</Text>
 
           {/* ═══ PADRÃO DE ENTRADA ═══ */}
           <Rect x={topBX} y={42} width={topBR - topBX} height={padraoEntradaBH} fill="white" stroke="#000" strokeWidth={1.2} />
           <Text x={topCX + 66} y={57} fontSize={9.5} fontFamily="Helvetica-Bold" textAnchor="middle" fill="#000">PADRAO DE ENTRADA</Text>
           <Text x={topCX + 66} y={67} fontSize={8} textAnchor="middle" fill="#000">(caixa de medicao)</Text>
+          {/* ACESSADA/ACESSANTE — canto superior direito do retangulo (ACESSADA em
+              cima, ACESSANTE embaixo, ambas coladas na borda direita) */}
+          <Text x={topBR - 6} y={50} fontSize={7} textAnchor="end" fill="#000">ACESSADA</Text>
+          <Text x={topBR - 6} y={59} fontSize={7} textAnchor="end" fill="#000">ACESSANTE</Text>
           </G>
 
           {/* ═══ PLACA DE ADVERTENCIA (CPFL) — fixa, não desloca — texto ao lado esquerdo do PADRAO DE ENTRADA (imagem fica fora do Svg, ver bloco de posicionamento absoluto abaixo) ═══ */}

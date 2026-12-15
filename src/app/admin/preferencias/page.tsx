@@ -321,6 +321,13 @@ export default function PreferenciasPage() {
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [removingLogo, setRemovingLogo] = useState(false);
 
+  // Estados para a galeria de Logos de Clientes
+  const [clientLogos, setClientLogos] = useState<{ id: string; nome: string; url: string }[]>([]);
+  const [loadingClientLogos, setLoadingClientLogos] = useState(false);
+  const [uploadingClientLogo, setUploadingClientLogo] = useState(false);
+  const [removingClientLogoId, setRemovingClientLogoId] = useState<string | null>(null);
+  const [novaLogoClienteNome, setNovaLogoClienteNome] = useState('');
+
   // Estado para Precificação Manual
   const [precificacaoManual, setPrecificacaoManual] = useState(false);
 
@@ -491,6 +498,19 @@ Assim sendo, durante o prazo de 1 (um) ano, contado a partir da data de assinatu
     carregarConfiguracoes();
   }, [user, defaultChecklist]);
 
+  const carregarLogosClientes = async () => {
+    setLoadingClientLogos(true);
+    try {
+      const res = await fetch('/api/admin/config/logos');
+      const json = await res.json();
+      if (res.ok && json.success) setClientLogos(json.items || []);
+    } catch (err) {
+      devLog.error('Erro ao carregar logos de clientes:', err);
+    } finally {
+      setLoadingClientLogos(false);
+    }
+  };
+
   // Carregar status do Kanban quando a área Kanban for acessada (é a área inicial,
   // então espera o usuário estar disponível antes de buscar)
   useEffect(() => {
@@ -612,6 +632,45 @@ Assim sendo, durante o prazo de 1 (um) ano, contado a partir da data de assinatu
     }
   };
 
+  const handleClientLogoUpload = async (file: File) => {
+    const nome = novaLogoClienteNome.trim();
+    if (!nome) {
+      toast({ title: 'Informe o nome do cliente', description: 'O nome identifica a logo na lista e no Conferir Informações.', variant: 'destructive' });
+      return;
+    }
+    setUploadingClientLogo(true);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      form.append('nome', nome);
+      const res = await fetch('/api/admin/config/logos', { method: 'POST', body: form });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error || 'Erro ao enviar logo');
+      setClientLogos(prev => [json.item, ...prev]);
+      setNovaLogoClienteNome('');
+      toast({ title: 'Logo adicionada à galeria.' });
+    } catch (err: any) {
+      toast({ title: 'Erro ao enviar logo', description: err.message, variant: 'destructive' });
+    } finally {
+      setUploadingClientLogo(false);
+    }
+  };
+
+  const handleClientLogoRemove = async (id: string) => {
+    setRemovingClientLogoId(id);
+    try {
+      const res = await fetch(`/api/admin/config/logos?id=${id}`, { method: 'DELETE' });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error || 'Erro ao remover logo');
+      setClientLogos(prev => prev.filter(l => l.id !== id));
+      toast({ title: 'Logo removida.' });
+    } catch (err: any) {
+      toast({ title: 'Erro ao remover logo', description: err.message, variant: 'destructive' });
+    } finally {
+      setRemovingClientLogoId(null);
+    }
+  };
+
   const atualizarCampoDadosBancarios = (campo: keyof DadosBancarios, valor: string) => {
     setDadosBancarios(prev => ({
       ...prev,
@@ -621,6 +680,13 @@ Assim sendo, durante o prazo de 1 (um) ano, contado a partir da data de assinatu
 
   // ═════════════ Alterações pendentes: tudo é editado na tela e gravado pela barra "Salvar alterações" ═════════════
   const areaAtiva = activeTab as AreaId;
+
+  // Carregar a galeria de logos de clientes quando a área Documentos for acessada
+  useEffect(() => {
+    if (areaAtiva === 'documentos' && user) {
+      carregarLogosClientes();
+    }
+  }, [areaAtiva, user]);
   const faixasOrdenadas = [...faixasPotencia].sort((a, b) => a.potenciaMin - b.potenciaMin);
   const ordenar = (faixas: FaixaPotenciaPreco[]) => JSON.stringify([...faixas].sort((a, b) => a.potenciaMin - b.potenciaMin));
 
@@ -1464,6 +1530,69 @@ Assim sendo, durante o prazo de 1 (um) ano, contado a partir da data de assinatu
                     <p className="mt-2 text-[11px] text-slate-400">Ilustração simplificada do selo.</p>
                   </PrefPreview>
                 </div>
+              </PrefSection>
+
+              <PrefSection
+                title="Logos de Clientes"
+                summary={clientLogos.length > 0 ? `${clientLogos.length} logo(s) cadastrada(s)` : 'Nenhuma logo cadastrada'}
+              >
+                <p className={helpClass}>
+                  Quando o projeto é feito sob a marca do cliente (em vez da sua), cadastre a logo dele aqui.
+                  No <strong>Conferir Informações</strong> de cada projeto você escolhe qual logo usar nos documentos — a da empresa ou uma destas.
+                </p>
+
+                <div className="flex flex-wrap items-end gap-2 rounded-[10px] border border-dashed border-slate-300 p-3 dark:border-slate-600">
+                  <div className="min-w-[220px] flex-1">
+                    <label htmlFor="pref-nova-logo-nome" className={labelClass}>Nome do cliente</label>
+                    <input
+                      id="pref-nova-logo-nome"
+                      className={inputClass}
+                      value={novaLogoClienteNome}
+                      onChange={(e) => setNovaLogoClienteNome(e.target.value)}
+                      placeholder="Ex: Empresa XYZ"
+                    />
+                  </div>
+                  <label className={cn(
+                    'flex h-10 cursor-pointer items-center gap-1.5 rounded-md border border-indigo-200 bg-indigo-50 px-3 text-[13px] font-semibold text-indigo-700 transition-colors hover:border-indigo-300 dark:border-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300',
+                    uploadingClientLogo && 'pointer-events-none opacity-60'
+                  )}>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                      className="sr-only"
+                      onChange={(e) => { const f = e.target.files?.[0]; if (f) handleClientLogoUpload(f); e.target.value = ''; }}
+                      disabled={uploadingClientLogo}
+                    />
+                    {uploadingClientLogo ? <Loader2 className="h-4 w-4 animate-spin" /> : <PlusCircle className="h-4 w-4" />}
+                    {uploadingClientLogo ? 'Enviando...' : 'Adicionar logo'}
+                  </label>
+                </div>
+
+                {loadingClientLogos ? (
+                  <p className="mt-3 text-[13px] text-slate-400">Carregando…</p>
+                ) : clientLogos.length === 0 ? (
+                  <p className="mt-3 text-[13px] text-slate-400">Nenhuma logo de cliente cadastrada ainda.</p>
+                ) : (
+                  <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+                    {clientLogos.map((logo) => (
+                      <div key={logo.id} className="flex flex-col items-center gap-1.5 rounded-[10px] border border-slate-200 p-2.5 dark:border-slate-700">
+                        <div className="flex h-16 w-full items-center justify-center overflow-hidden rounded-md bg-white">
+                          <img src={logo.url} alt={logo.nome} className="max-h-full max-w-full object-contain" />
+                        </div>
+                        <span className="w-full truncate text-center text-[11.5px] font-medium text-slate-700 dark:text-slate-200" title={logo.nome}>{logo.nome}</span>
+                        <button
+                          type="button"
+                          className={cn(linkClass, 'inline-flex items-center gap-1')}
+                          onClick={() => handleClientLogoRemove(logo.id)}
+                          disabled={removingClientLogoId === logo.id}
+                        >
+                          {removingClientLogoId === logo.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />}
+                          Remover
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </PrefSection>
 
               <PrefSection

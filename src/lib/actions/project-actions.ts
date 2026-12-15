@@ -2097,6 +2097,7 @@ export async function getProjectAction(projectId: string): Promise<{
       numero_endereco_cliente: data.numero_endereco_cliente || undefined,
       bairro_cliente: data.bairro_cliente || undefined,
       numero_uc: data.numero_uc || undefined,
+      logo_documentos_url: data.logo_documentos_url || undefined,
       havera_beneficiarias: data.havera_beneficiarias || false,
       client_city: data.client_city || undefined,
       client_state: data.client_state || undefined,

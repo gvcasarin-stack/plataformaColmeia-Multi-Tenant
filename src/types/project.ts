@@ -115,6 +115,7 @@ export interface Project {
   numero_endereco_cliente?: string;
   bairro_cliente?: string;
   numero_uc?: string;
+  logo_documentos_url?: string;
 
   // ✅ NOVOS CAMPOS: Cidade e Estado do cliente (para procuração)
   client_city?: string;
