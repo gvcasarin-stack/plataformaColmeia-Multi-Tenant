@@ -120,7 +120,7 @@ export function AnexoECPFLPreview({ projectData = {} }: AnexoECPFLPreviewProps) 
   const isAutoconsumoRemoto = modalidadeComp === 'Autoconsumo Remoto';
   const isGeracaoCompartilhada = modalidadeComp === 'Geração Compartilhada';
 
-  const municipio = [get('client_city'), get('client_state')].filter(Boolean).join(' - ');
+  const municipio = [get('client_city'), get('client_state')].filter(Boolean).join(' - ').toUpperCase();
   // ✅ Lista real de inversores cadastrados (podem ser de modelos diferentes) — em vez
   // dos campos legados únicos, que só refletiam um modelo mesmo com vários cadastrados.
   const inversoresList = getAllInversores(projectData);

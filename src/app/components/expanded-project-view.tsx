@@ -64,7 +64,7 @@ import { deleteCommentAction, deleteFileAction, editProjectAction } from '@/lib/
 import { AssumeResponsibilityDialog } from './project-view/assume-responsibility-dialog'
 import { calculateSLAExpiration } from '@/lib/utils/sla-calculator'
 import { GenerateProcuracaoModal } from '@/components/modals/GenerateProcuracaoModal'
-import { MemorialDescritivoPreview, type CargaRow } from '@/components/templates/MemorialDescritivoPreview'
+import { MemorialDescritivoPreview } from '@/components/templates/MemorialDescritivoPreview'
 import { AnexoFCPFLPreview } from '@/components/templates/AnexoFCPFLPreview'
 import { AnexoECPFLPreview } from '@/components/templates/AnexoECPFLPreview'
 import { FormularioRegistroANEELPreview } from '@/components/templates/FormularioRegistroANEELPreview'
@@ -3583,13 +3583,6 @@ export const ExpandedProjectView = ({
                                   <MemorialDescritivoPreview
                                     distribuidora={selectedDistribuidoraGerarProjeto}
                                     projectData={gerarProjetoFields}
-                                    onSaveCargaTable={async (rows: CargaRow[]) => {
-                                      await fetch(`/api/projects/${project.id}/conferir-info`, {
-                                        method: 'PUT',
-                                        headers: { 'Content-Type': 'application/json' },
-                                        body: JSON.stringify({ fields: { carga_levantamento: JSON.stringify(rows) } }),
-                                      });
-                                    }}
                                   />
                                 </div>
                               </div>

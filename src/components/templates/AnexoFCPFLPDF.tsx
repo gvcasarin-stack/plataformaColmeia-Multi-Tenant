@@ -147,7 +147,7 @@ export function AnexoFCPFLPDF({ projectData = {} }: AnexoFCPFLPDFProps) {
   const cabosSecao = PADRAO_CABOS[get('padrao_entrada')] || get('cabos_secao') || '';
   const caixaTipo = get('cpfl_tipo_poste_padrao') || get('caixa_medicao_tipo') || '';
   const padraoEntradaLabel = PADRAO_ENTRADA_LABELS[get('padrao_entrada')] || get('padrao_entrada');
-  const municipio = [get('client_city'), get('client_state')].filter(Boolean).join(' - ');
+  const municipio = [get('client_city'), get('client_state')].filter(Boolean).join(' - ').toUpperCase();
   // ✅ Seção 2b (Dados Técnicos — se Minigeração) só deve ser preenchida quando o
   // projeto for classificado como Minigeração; em Microgeração, os campos ficam em branco.
   const isMinigeracao = get('tipo_fornecimento') === 'Minigeração Distribuída';

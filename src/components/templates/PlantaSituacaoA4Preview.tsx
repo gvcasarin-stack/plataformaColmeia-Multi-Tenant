@@ -240,11 +240,11 @@ export function PlantaSituacaoA4Preview({ projectData, onSaveConfig, toolbarPort
     : null;
 
   const clientName = String(pd.nomeClienteFinal || '');
-  const address    = (String(pd.endereco_local || '') + (pd.endereco_local && pd.numero_endereco_cliente ? `, ${pd.numero_endereco_cliente}` : '') + (pd.endereco_local && pd.bairro_cliente ? ` - ${pd.bairro_cliente}` : '')).toUpperCase();
+  const address    = (String(pd.endereco_local || '') + (pd.endereco_local && pd.numero_endereco_cliente ? `, ${pd.numero_endereco_cliente}` : '')).toUpperCase();
   const uc         = String(pd.conta_contrato || pd.numero_uc || '');
   const respNome   = String(pd.responsavel_nome || '');
   const respCft    = String(pd.responsavel_registro || '');
-  const cidade     = String(pd.client_city || '');
+  const cidade     = String(pd.client_city || '').toUpperCase();
   const estado     = String(pd.client_state || '');
   const cep        = String(pd.cliente_cep || '');
   const potencia   = String(pd.potencia || '');

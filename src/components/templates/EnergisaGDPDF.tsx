@@ -318,7 +318,7 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
             <Text style={[s.lbl, w(2)]}>E-mail:</Text>
             <Text style={[s.val, w(4)]}>{get('cliente_email')}</Text>
             <Text style={[s.lbl, w(2)]}>Cidade:</Text>
-            <Text style={[s.valc, w(4)]}>{get('client_city')}</Text>
+            <Text style={[s.valc, w(4)]}>{get('client_city').toUpperCase()}</Text>
           </View>
           <View style={s.row} wrap={false}>
             <Text style={[s.lbl, w(2)]}>Telefone:</Text>
@@ -438,7 +438,7 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
             <Text style={[s.lbl, w(2)]}>Bairro:</Text>
             <Text style={[s.valc, w(3)]}>{get('bairro_cliente')}</Text>
             <Text style={[s.lbl, w(2)]}>Cidade:</Text>
-            <Text style={[s.val, w(2)]}>{get('client_city')}</Text>
+            <Text style={[s.val, w(2)]}>{get('client_city').toUpperCase()}</Text>
           </View>
           <View style={s.row} wrap={false}>
             <Text style={[s.lbl, w(2)]}>E-mail:</Text>
@@ -595,7 +595,7 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
             <Text style={[s.lbl, w16(2)]}>Bairro:</Text>
             <Text style={[s.valc, w16(3)]}>{get('bairro_cliente')}</Text>
             <Text style={[s.lbl, w16(2)]}>Cidade:</Text>
-            <Text style={[s.valc, w16(6)]}>{get('client_city')}</Text>
+            <Text style={[s.valc, w16(6)]}>{get('client_city').toUpperCase()}</Text>
           </View>
           <View style={s.row} wrap={false}>
             <Text style={[s.lbl, w16(2)]}>E-mail:</Text>
@@ -996,7 +996,7 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
                 ['Titular:', get('nomeClienteFinal').toUpperCase(), false],
                 ['Logradouro:', `${get('endereco_local').toUpperCase()}${get('numero_endereco_cliente') ? `, ${get('numero_endereco_cliente')}` : ''}`, false],
                 ['Bairro:', get('bairro_cliente'), false],
-                ['Cidade:', get('client_city'), false],
+                ['Cidade:', get('client_city').toUpperCase(), false],
                 ['CEP:', get('cliente_cep'), false],
                 ['Fuso:', get('coord_utm_fuso'), false],
                 ['Latitude (X):', get('coord_utm_x'), false],

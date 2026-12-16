@@ -107,7 +107,7 @@ export function FormularioRegistroANEELPreview({ projectData = {} }: FormularioR
     ? 1
     : 1 + beneficiarias.length;
 
-  const municipio = [get('client_city'), get('client_state')].filter(Boolean).join(' - ');
+  const municipio = [get('client_city'), get('client_state')].filter(Boolean).join(' - ').toUpperCase();
   const endereco = [get('endereco_local'), get('numero_endereco_cliente')].filter(Boolean).join(', ');
   const dataOperacao = get('data_inicio_operacao');
   const { lat: latDerivada, lng: lngDerivada } = deriveLatLng(get);

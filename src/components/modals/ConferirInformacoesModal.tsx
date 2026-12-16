@@ -20,6 +20,7 @@ import { toast } from '@/components/ui/use-toast';
 import { cn } from '@/lib/utils';
 import { EquipamentoListEditor } from './EquipamentoListEditor';
 import { RelacaoCargasEditor } from './RelacaoCargasEditor';
+import { LevantamentoCargaEditor, CARGA_LEVANTAMENTO_TEMPLATE, type CargaRow } from './LevantamentoCargaEditor';
 import { getAllModulos, getAllInversores, parseStringsModulos, getAllCargas, isModuloPreenchido, isInversorPreenchido } from '@/lib/utils/equipmentParser';
 import type { ModuloItem, InversorItem, InversorUnitConfig, CargaItem } from '@/lib/utils/equipmentParser';
 import { validarEmail, validarCEP, validarTelefone, validarCPForCNPJ } from '@/lib/utils/validators';
@@ -518,6 +519,7 @@ const FIELD_DEFINITIONS: FieldDef[] = [
   { key: 'tarifa_branca', label: 'Tarifa Branca?', type: 'select', required: false, options: [{ value: 'NÃO', label: 'Não' }, { value: 'SIM', label: 'Sim' }], group: 'Dados do Projeto', onlyForDistribuidoras: ['Equatorial'] },
   { key: 'possui_cargas_especiais', label: 'Possui Cargas Especiais?', type: 'select', required: false, options: [{ value: 'NÃO', label: 'Não' }, { value: 'SIM', label: 'Sim' }], group: 'Dados do Projeto', onlyForDistribuidoras: ['Equatorial'] },
   { key: 'carga_declarada_kw', label: 'Carga Declarada da UC (kW)', icon: <Zap className="h-3.5 w-3.5" />, type: 'default_with_custom', required: true, suffix: 'kW', defaultValue: '8,00', group: 'Dados do Projeto', hideForDistribuidoras: ['Energisa'] },
+  { key: 'carga_levantamento_incluir', label: 'Incluir Levantamento de Carga no Memorial?', icon: <Zap className="h-3.5 w-3.5" />, type: 'select', required: false, options: [{ value: 'SIM', label: 'Sim' }, { value: 'NÃO', label: 'Não' }], group: 'Levantamento de Carga (Equatorial)', onlyForDistribuidoras: ['Equatorial'], help: 'Tabela 2 (Seção 5.1) do Memorial Descritivo. Se "Não", a seção é omitida do documento.' },
   { key: 'data_inicio_operacao', label: 'Data Início de Operação', icon: <Calendar className="h-3.5 w-3.5" />, type: 'date', required: true, group: 'Dados do Projeto' },
   { key: 'modalidade_compensacao', label: 'Modalidade de Compensação', icon: <Info className="h-3.5 w-3.5" />, type: 'select', required: true, options: [{ value: 'Autoconsumo Local', label: 'Autoconsumo Local' }, { value: 'Autoconsumo Remoto', label: 'Autoconsumo Remoto' }, { value: 'Geração Compartilhada', label: 'Geração Compartilhada' }], group: 'Dados do Projeto' },
   { key: 'havera_beneficiarias', label: 'Compensação de Créditos (Beneficiárias)', type: 'select', required: true, options: [{ value: 'sim', label: 'Sim' }, { value: 'nao', label: 'Não' }], group: 'Dados do Projeto' },
@@ -692,6 +694,20 @@ const SKIP_DEFAULT_VALUES: Record<string, string> = {
   planta_situacao_url: 'nao_incluir',
   cliente_telefone_fixo: 'nao_incluir',
 };
+
+// Levantamento de Carga (Memorial Descritivo — Equatorial): carga_levantamento guarda
+// { incluir, rows } em JSON. Mantém compatibilidade com o formato antigo (array puro
+// de linhas, sem o campo incluir, sempre considerado incluído).
+function parseCargaLevantamento(raw: any): { incluir: boolean; rows: CargaRow[] } {
+  try {
+    if (raw) {
+      const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if (Array.isArray(parsed)) return { incluir: true, rows: parsed };
+      if (parsed && Array.isArray(parsed.rows)) return { incluir: parsed.incluir !== false, rows: parsed.rows };
+    }
+  } catch { /* ignore */ }
+  return { incluir: true, rows: CARGA_LEVANTAMENTO_TEMPLATE };
+}
 
 function initSkippedFields(fields: Record<string, any>): Set<string> {
   const skipped = new Set<string>();
@@ -999,6 +1015,8 @@ export function ConferirInformacoesModal({ open, onClose, fields, onSave, projec
   const [inversoresList, setInversoresList] = useState<InversorItem[]>([]);
   // Relação de Carga (Folha 2 do Formulário de Solicitação de Acesso — Energisa)
   const [cargasList, setCargasList] = useState<CargaItem[]>([]);
+  // Levantamento de Carga (Tabela 2 do Memorial Descritivo — Equatorial)
+  const [cargaLevantamentoList, setCargaLevantamentoList] = useState<CargaRow[]>([]);
 
   // ── Melhorias de UX: busca, navegação, revisão, autosave, cópia de dados ──
   const [groupOrder, setGroupOrder] = useState<string[]>([]);
@@ -1015,6 +1033,8 @@ export function ConferirInformacoesModal({ open, onClose, fields, onSave, projec
   const autosaveDebounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const skipCargasDebounceRef = useRef(true);
   const cargasDebounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const skipCargaLevantamentoDebounceRef = useRef(true);
+  const cargaLevantamentoDebounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cepLookupTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cepLastLookedUp = useRef<string | null>(null);
 
@@ -1034,6 +1054,11 @@ export function ConferirInformacoesModal({ open, onClose, fields, onSave, projec
     // Material de Isolação do Dimensionamento dos Cabos CC não é mais uma escolha
     // (PVC/EPR) — normaliza projetos antigos que ainda tenham um desses valores salvos.
     formatted.cabo_isolacao_material = CABO_CC_ISOLACAO_FIXO;
+    // "Incluir Levantamento de Carga no Memorial?" não é uma coluna própria — vem
+    // embutido no JSON de carga_levantamento ({ incluir, rows }). Extrai aqui pra virar
+    // um campo normal na UI; a volta (incluir -> carga_levantamento) acontece ao salvar.
+    const cargaLevantamentoParsed = parseCargaLevantamento(fields.carga_levantamento);
+    formatted.carga_levantamento_incluir = cargaLevantamentoParsed.incluir ? 'SIM' : 'NÃO';
     setLocalFields(formatted);
     setSkippedFields(initSkippedFields(formatted));
     setCustomOverrides(initCustomOverrides(fields));
@@ -1050,11 +1075,13 @@ export function ConferirInformacoesModal({ open, onClose, fields, onSave, projec
     const invs = getAllInversores(fields);
     setInversoresList(invs.length > 0 ? invs : [{ fabricante: '', modelo: '', potencia: '', quantidade: '1' }]);
     setCargasList(getAllCargas(fields));
+    setCargaLevantamentoList(cargaLevantamentoParsed.rows);
 
     // Reinicia estado das melhorias de UX a cada abertura do modal
     originalFieldsRef.current = fields;
     skipAutosaveDebounceRef.current = true;
     skipCargasDebounceRef.current = true;
+    skipCargaLevantamentoDebounceRef.current = true;
     setSearchTerm('');
     setDocFilter(null);
     setReviewMode(false);
@@ -1324,6 +1351,26 @@ export function ConferirInformacoesModal({ open, onClose, fields, onSave, projec
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, cargasList]);
+
+  // Autosave com debounce dedicado para o Levantamento de Carga (Equatorial) — mesma
+  // convenção de cargasList: não faz parte de localFields, precisa do próprio gatilho.
+  useEffect(() => {
+    if (!open) return;
+    if (skipCargaLevantamentoDebounceRef.current) {
+      skipCargaLevantamentoDebounceRef.current = false;
+      return;
+    }
+    if (cargaLevantamentoDebounceTimer.current) clearTimeout(cargaLevantamentoDebounceTimer.current);
+    cargaLevantamentoDebounceTimer.current = setTimeout(() => {
+      if (isSaving) return;
+      setAutosaveStatus('saving');
+      setAutoSavePending(true);
+    }, 2500);
+    return () => {
+      if (cargaLevantamentoDebounceTimer.current) clearTimeout(cargaLevantamentoDebounceTimer.current);
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, cargaLevantamentoList]);
 
   // Quando o autosave embrionário (linhas acima, disparado via autoSavePending) termina,
   // reflete "salvo" no indicador por alguns segundos.
@@ -1682,11 +1729,13 @@ export function ConferirInformacoesModal({ open, onClose, fields, onSave, projec
       modulos_lista: JSON.stringify(modulosParaSalvar),
       inversores_lista: JSON.stringify(inversoresParaSalvar),
       energisa_relacao_cargas: JSON.stringify(cargasList),
+      carga_levantamento: JSON.stringify({ incluir: localFields.carga_levantamento_incluir !== 'NÃO', rows: cargaLevantamentoList }),
       _autoSave: true,
     };
+    delete (dataToSave as Record<string, any>).carga_levantamento_incluir;
     onSave(dataToSave).catch(() => {});
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoSavePending, modulosList, inversoresList, cargasList]);
+  }, [autoSavePending, modulosList, inversoresList, cargasList, cargaLevantamentoList]);
 
   const handleSave = async () => {
     setIsSaving(true);
@@ -1708,7 +1757,9 @@ export function ConferirInformacoesModal({ open, onClose, fields, onSave, projec
         modulos_lista: JSON.stringify(modulosParaSalvar),
         inversores_lista: JSON.stringify(inversoresParaSalvar),
         energisa_relacao_cargas: JSON.stringify(cargasList),
+        carga_levantamento: JSON.stringify({ incluir: localFields.carga_levantamento_incluir !== 'NÃO', rows: cargaLevantamentoList }),
       };
+      delete (dataToSave as Record<string, any>).carga_levantamento_incluir;
 
       if (plantaFile) {
         dataToSave._plantaFile = plantaFile;
@@ -2673,6 +2724,19 @@ export function ConferirInformacoesModal({ open, onClose, fields, onSave, projec
                 </div>
               )}
 
+              {groupName === 'Levantamento de Carga (Equatorial)' && (
+                <div className="mb-4">
+                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Tabela 2 — Levantamento de Carga</p>
+                  <div className="mb-3 rounded-md border border-blue-200 dark:border-blue-700 bg-blue-50 dark:bg-blue-900/20 p-3">
+                    <p className="text-xs text-blue-700 dark:text-blue-300">
+                      <Info className="h-3.5 w-3.5 inline mr-1" />
+                      Usada na Seção 5.1 do Memorial Descritivo (Equatorial). CI (kW/kVA) e D (kW/kVA) de cada linha são calculados automaticamente.
+                    </p>
+                  </div>
+                  <LevantamentoCargaEditor items={cargaLevantamentoList} onChange={setCargaLevantamentoList} />
+                </div>
+              )}
+
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-6 gap-y-3">
                 {visibleFields.map(field => {
                   const invalid = isFieldInvalid(field);
@@ -2722,7 +2786,7 @@ export function ConferirInformacoesModal({ open, onClose, fields, onSave, projec
                         </p>
                       )}
                     </div>
-                    {!field.required && !reviewMode && field.group !== 'Energisa GD' && (
+                    {!field.required && !reviewMode && field.group !== 'Energisa GD' && field.group !== 'Levantamento de Carga (Equatorial)' && (
                       <div className="flex items-center gap-1.5 mt-7 flex-shrink-0">
                         <Checkbox
                           id={`skip-${field.key}`}

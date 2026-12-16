@@ -350,7 +350,7 @@ export function FormularioSolicitacaoPDF({ projectData }: FormularioSolicitacaoP
     return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
   })();
   const dataAssinatura = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-  const localAssinatura = [pd?.client_city, pd?.client_state].filter(Boolean).join(' - ');
+  const localAssinatura = [pd?.client_city, pd?.client_state].filter(Boolean).join(' - ').toUpperCase();
 
   const modalidadeComp = String(pd?.modalidade_compensacao || '');
   const modalidadeBanner = (() => {
@@ -458,7 +458,7 @@ export function FormularioSolicitacaoPDF({ projectData }: FormularioSolicitacaoP
             <View style={[s.l, { width: '48%' }]}><Text>Contatos telefônicos</Text></View>
           </View>
           <View style={s.row}>
-            <View style={[s.d, { width: '52%' }]}><Text>{`${v('endereco', pd)}, Nº ${v('numero_endereco', pd)} - ${v('bairro', pd)}`}</Text></View>
+            <View style={[s.d, { width: '52%' }]}><Text>{`${v('endereco', pd)}, ${v('numero_endereco', pd)} - ${v('bairro', pd)}`}</Text></View>
             <View style={[s.l, { width: '14%' }]}><Text>Celular</Text></View>
             <View style={[s.d, { width: '17%' }]}><Text>{v('cliente_celular', pd)}</Text></View>
             <View style={[s.d, { width: '17%' }]}><Text style={{ textAlign: 'center' }}>Fixo: -</Text></View>

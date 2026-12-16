@@ -83,7 +83,7 @@ export function PadraoEntradaEnergisaPreview({ projectData = {} }: PadraoEntrada
   })();
   const owner = fv(projectData?.nomeClienteFinal, 'NOME DO PROPRIETÁRIO');
   const endereco = (fv(projectData?.endereco_local, 'ENDEREÇO DA OBRA') + (projectData?.endereco_local && projectData?.numero_endereco_cliente ? `, ${projectData.numero_endereco_cliente}` : '')).toUpperCase();
-  const cidade = fv(projectData?.client_city, 'Cidade');
+  const cidade = fv(projectData?.client_city, 'Cidade').toUpperCase();
   const uf = fv(projectData?.client_state, '');
   const cep = fv(projectData?.cliente_cep, '00.000-000');
   const respNome = fv(projectData?.responsavel_nome, 'RESPONSÁVEL TÉCNICO');

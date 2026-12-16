@@ -222,7 +222,7 @@ export function FormularioSolicitacaoPreview({ projectData }: FormularioSolicita
     return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
   })();
   const dataAssinatura = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-  const localAssinatura = [projectData?.client_city, projectData?.client_state].filter(Boolean).join(' - ');
+  const localAssinatura = [projectData?.client_city, projectData?.client_state].filter(Boolean).join(' - ').toUpperCase();
 
   const tipoSol = String(projectData?.tipo_solicitacao || '');
   const showPotenciaGD = tipoSol.startsWith('AUMENTO DA POTÊNCIA DE GERAÇÃO');
@@ -314,7 +314,7 @@ export function FormularioSolicitacaoPreview({ projectData }: FormularioSolicita
               <td colSpan={3} style={L}>Contatos telefônicos</td>
             </tr>
             <tr>
-              <td colSpan={5} style={D}><V upper>{`{{endereco}}`}</V>, Nº <V upper>{`{{numero_endereco}}`}</V> - <V upper>{`{{bairro}}`}</V></td>
+              <td colSpan={5} style={D}><V upper>{`{{endereco}}`}</V>, <V upper>{`{{numero_endereco}}`}</V> - <V upper>{`{{bairro}}`}</V></td>
               <td style={L}>Celular</td>
               <td style={D}><V>{`{{cliente_celular}}`}</V></td>
               <td style={{ ...D, textAlign: 'center' }}>Fixo: -</td>
@@ -325,7 +325,7 @@ export function FormularioSolicitacaoPreview({ projectData }: FormularioSolicita
               <td style={{ ...LR, width: '8%' }}>CEP:</td>
               <td style={{ ...D, width: '12%' }}><V>{`{{cliente_cep}}`}</V></td>
               <td style={{ ...LR, width: '8%' }}>Município</td>
-              <td style={{ ...D, width: '12%' }}><V>{`{{cidade}}`}</V></td>
+              <td style={{ ...D, width: '12%' }}><V upper>{`{{cidade}}`}</V></td>
               <td style={{ ...LR, width: '7%' }}>UF (selecionar)</td>
               <td style={{ ...D, width: '8%' }}><V>{`{{estado}}`}</V></td>
               <td style={{ ...LR, width: '7%' }}>E-mail</td>

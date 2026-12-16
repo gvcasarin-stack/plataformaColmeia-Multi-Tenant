@@ -393,6 +393,7 @@ export function MemorialDescritivoPDF({
   const potencia = v('potencia', projectData);
   const tensao = v('tensao_atendimento', projectData);
   const modalidade = v('modalidade_compensacao', projectData);
+  const inversorLabel = parseFloat(String(projectData?.inversores_quantidade || '').replace(',', '.')) === 1 ? 'inversor' : 'inversores';
   const clienteNome = v('cliente_nome', projectData);
   const clienteCpf = v('cliente_cpf', projectData);
   const responsavelNome = v('responsavel_nome', projectData);
@@ -523,7 +524,7 @@ export function MemorialDescritivoPDF({
             uma {classificacao} conectada à rede de distribuição de energia elétrica através
             sistema fotovoltaico de {potencia} kWp, composto
             por {v('modulos_quantidade', projectData)} módulos de {v('modulos_potencia_wp', projectData)} Wp
-            e {v('inversores_quantidade', projectData)} inversor(es) de {v('inversores_potencia', projectData)} kW,
+            e {v('inversores_quantidade', projectData)} {inversorLabel} de {v('inversores_potencia', projectData)} kW,
             caracterizado como {modalidade}.
           </Text>
         </View>
@@ -690,38 +691,52 @@ export function MemorialDescritivoPDF({
         <View style={{ marginBottom: 20, break: 'page' }}>
           <SH2>5. LEVANTAMENTO DE CARGA E CONSUMO</SH2>
           <SH3>5.1. Levantamento de Carga</SH3>
-          <Text style={[styles.italic, { marginBottom: 8 }]}>Tabela 2 – Levantamento de carga</Text>
-          <View style={styles.tableContainer}>
-            <View style={styles.tableRow}>
-              <Text style={[styles.tdHeader, { width: 30 }]}>ITEM</Text>
-              <Text style={[styles.tdHeader, { flex: 3 }]}>DESCRIÇÃO</Text>
-              <Text style={[styles.tdHeader, styles.tdCenter, { width: 40 }]}>P (W)</Text>
-              <Text style={[styles.tdHeader, styles.tdCenter, { width: 45 }]}>QUANT.</Text>
-              <Text style={[styles.tdHeader, styles.tdCenter, { width: 45 }]}>CI (kW)</Text>
-              <Text style={[styles.tdHeader, styles.tdCenter, { width: 30 }]}>FP</Text>
-              <Text style={[styles.tdHeader, styles.tdCenter, { width: 45 }]}>CI (kVA)</Text>
-              <Text style={[styles.tdHeader, styles.tdCenter, { width: 30 }]}>FD</Text>
-              <Text style={[styles.tdHeader, styles.tdCenter, { width: 40 }]}>D(kW)</Text>
-              <Text style={[styles.tdHeader, styles.tdCenter, { width: 45, borderRightWidth: 0 }]}>D(kVA)</Text>
-            </View>
-            {(() => {
-              // Parsear carga_levantamento salvo no banco (JSON)
-              let rows: any[] = [];
-              try {
-                const raw = projectData?.carga_levantamento;
-                if (raw) {
-                  const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
-                  if (Array.isArray(parsed) && parsed.length > 0) rows = parsed;
+          {(() => {
+            // carga_levantamento guarda { incluir, rows } em JSON (editado no Conferir
+            // Informações). Compatível com o formato antigo (array puro de linhas).
+            let incluir = true;
+            let rows: any[] = [];
+            try {
+              const raw = projectData?.carga_levantamento;
+              if (raw) {
+                const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+                if (Array.isArray(parsed)) {
+                  rows = parsed;
+                } else if (parsed && Array.isArray(parsed.rows)) {
+                  incluir = parsed.incluir !== false;
+                  rows = parsed.rows;
                 }
-              } catch { /* ignore */ }
-
-              function parseBR(val: string): number {
-                return parseFloat(String(val).replace(',', '.')) || 0;
               }
-              function fmtBR(val: number): string {
-                return val.toFixed(2).replace('.', ',');
-              }
+            } catch { /* ignore */ }
 
+            if (!incluir) {
+              return <Text style={styles.italic}>Não aplicável a este projeto.</Text>;
+            }
+
+            function parseBR(val: string): number {
+              return parseFloat(String(val).replace(',', '.')) || 0;
+            }
+            function fmtBR(val: number): string {
+              return val.toFixed(2).replace('.', ',');
+            }
+
+            return (
+            <>
+            <Text style={[styles.italic, { marginBottom: 8 }]}>Tabela 2 – Levantamento de carga</Text>
+            <View style={styles.tableContainer}>
+              <View style={styles.tableRow}>
+                <Text style={[styles.tdHeader, { width: 30 }]}>ITEM</Text>
+                <Text style={[styles.tdHeader, { flex: 3 }]}>DESCRIÇÃO</Text>
+                <Text style={[styles.tdHeader, styles.tdCenter, { width: 40 }]}>P (W)</Text>
+                <Text style={[styles.tdHeader, styles.tdCenter, { width: 45 }]}>QUANT.</Text>
+                <Text style={[styles.tdHeader, styles.tdCenter, { width: 45 }]}>CI (kW)</Text>
+                <Text style={[styles.tdHeader, styles.tdCenter, { width: 30 }]}>FP</Text>
+                <Text style={[styles.tdHeader, styles.tdCenter, { width: 45 }]}>CI (kVA)</Text>
+                <Text style={[styles.tdHeader, styles.tdCenter, { width: 30 }]}>FD</Text>
+                <Text style={[styles.tdHeader, styles.tdCenter, { width: 40 }]}>D(kW)</Text>
+                <Text style={[styles.tdHeader, styles.tdCenter, { width: 45, borderRightWidth: 0 }]}>D(kVA)</Text>
+              </View>
+              {(() => {
               if (rows.length === 0) {
                 return (
                   <View style={styles.tableRowLast}>
@@ -779,7 +794,10 @@ export function MemorialDescritivoPDF({
                 </>
               );
             })()}
-          </View>
+            </View>
+            </>
+            );
+          })()}
         </View>
 
         {/* ==================== 6. PADRÃO DE ENTRADA ==================== */}

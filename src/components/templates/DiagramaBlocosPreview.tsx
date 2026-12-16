@@ -143,8 +143,8 @@ export function DiagramaBlocosPreview({ projectData }: DiagramaBlocosPreviewProp
 
   // ── Seal fields ────────────────────────────────────────────────────────────
   const owner    = String(pd?.nomeClienteFinal  || 'NOME DO PROPRIETÁRIO');
-  const endereco = (String(pd?.endereco_local || '') + (pd?.endereco_local && pd?.numero_endereco_cliente ? `, ${pd.numero_endereco_cliente}` : '') + (pd?.endereco_local && pd?.bairro_cliente ? ` - ${pd.bairro_cliente}` : '') || 'ENDEREÇO DA OBRA').toUpperCase();
-  const cidade   = String(pd?.client_city        || 'Cidade');
+  const endereco = (String(pd?.endereco_local || '') + (pd?.endereco_local && pd?.numero_endereco_cliente ? `, ${pd.numero_endereco_cliente}` : '') || 'ENDEREÇO DA OBRA').toUpperCase();
+  const cidade   = String(pd?.client_city        || 'Cidade').toUpperCase();
   const uf       = String(pd?.client_state       || '');
   const cep      = String(pd?.cliente_cep        || '00.000-000');
   const respNome = String(pd?.responsavel_nome   || 'RESPONSÁVEL TÉCNICO');

@@ -218,8 +218,8 @@ export function DiagramaBlocosPDF({ projectData }: DiagramaBlocosPDFProps) {
 
   // ── Seal fields ────────────────────────────────────────────────────────────
   const owner    = String(pd?.nomeClienteFinal   || 'NOME DO PROPRIETARIO');
-  const endereco = (String(pd?.endereco_local || '') + (pd?.endereco_local && pd?.numero_endereco_cliente ? `, ${pd.numero_endereco_cliente}` : '') + (pd?.endereco_local && pd?.bairro_cliente ? ` - ${pd.bairro_cliente}` : '') || 'ENDERECO DA OBRA').toUpperCase();
-  const cidade   = String(pd?.client_city         || 'Cidade');
+  const endereco = (String(pd?.endereco_local || '') + (pd?.endereco_local && pd?.numero_endereco_cliente ? `, ${pd.numero_endereco_cliente}` : '') || 'ENDERECO DA OBRA').toUpperCase();
+  const cidade   = String(pd?.client_city         || 'Cidade').toUpperCase();
   const uf       = String(pd?.client_state        || '');
   const cep      = String(pd?.cliente_cep         || '00.000-000');
   const respNome = String(pd?.responsavel_nome    || 'RESPONSAVEL TECNICO');

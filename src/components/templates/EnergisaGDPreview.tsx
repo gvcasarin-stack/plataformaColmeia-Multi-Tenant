@@ -290,7 +290,7 @@ export function EnergisaGDPreview({ projectData = {} }: EnergisaGDPreviewProps) 
             <td colSpan={2} style={LBL}>E-mail:</td>
             <td colSpan={4} style={VAL}>{get('cliente_email')}</td>
             <td colSpan={2} style={LBL}>Cidade:</td>
-            <td colSpan={4} style={VALC}>{get('client_city')}</td>
+            <td colSpan={4} style={VALC}>{get('client_city').toUpperCase()}</td>
           </tr>
           <tr>
             <td colSpan={2} style={LBL}>Telefone:</td>
@@ -398,7 +398,7 @@ export function EnergisaGDPreview({ projectData = {} }: EnergisaGDPreviewProps) 
             <td colSpan={2} style={LBL}>Bairro:</td>
             <td colSpan={3} style={VALC}>{get('bairro_cliente')}</td>
             <td colSpan={2} style={LBL}>Cidade:</td>
-            <td colSpan={2} style={VAL}>{get('client_city')}</td>
+            <td colSpan={2} style={VAL}>{get('client_city').toUpperCase()}</td>
           </tr>
           <tr>
             <td colSpan={2} style={LBL}>E-mail:</td>
@@ -569,7 +569,7 @@ export function EnergisaGDPreview({ projectData = {} }: EnergisaGDPreviewProps) 
             <td colSpan={2} style={LBL}>Bairro:</td>
             <td colSpan={3} style={VALC}>{get('bairro_cliente')}</td>
             <td colSpan={2} style={LBL}>Cidade:</td>
-            <td colSpan={6} style={VALC}>{get('client_city')}</td>
+            <td colSpan={6} style={VALC}>{get('client_city').toUpperCase()}</td>
           </tr>
           <tr>
             <td colSpan={2} style={LBL}>E-mail:</td>
@@ -931,7 +931,7 @@ export function EnergisaGDPreview({ projectData = {} }: EnergisaGDPreviewProps) 
               <tr><td style={LBL}>Titular:</td><td style={VAL}>{get('nomeClienteFinal').toUpperCase()}</td></tr>
               <tr><td style={LBL}>Logradouro:</td><td style={VAL}>{get('endereco_local').toUpperCase()}{get('numero_endereco_cliente') ? `, ${get('numero_endereco_cliente')}` : ''}</td></tr>
               <tr><td style={LBL}>Bairro:</td><td style={VAL}>{get('bairro_cliente')}</td></tr>
-              <tr><td style={LBL}>Cidade:</td><td style={VAL}>{get('client_city')}</td></tr>
+              <tr><td style={LBL}>Cidade:</td><td style={VAL}>{get('client_city').toUpperCase()}</td></tr>
               <tr><td style={LBL}>CEP:</td><td style={VAL}>{get('cliente_cep')}</td></tr>
               <tr><td style={LBL}>Fuso:</td><td style={VAL}>{get('coord_utm_fuso')}</td></tr>
               <tr><td style={LBL}>Latitude (X):</td><td style={VAL}>{get('coord_utm_x')}</td></tr>

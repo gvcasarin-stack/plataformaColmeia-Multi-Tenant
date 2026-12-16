@@ -154,7 +154,7 @@ export function AnexoFCPFLPreview({ projectData = {} }: AnexoFCPFLPreviewProps) 
   const VC: React.CSSProperties = { ...V, textAlign: 'center' };
   const SP: React.CSSProperties = { height: '12px' };
 
-  const municipio = [get('client_city'), get('client_state')].filter(Boolean).join(' - ');
+  const municipio = [get('client_city'), get('client_state')].filter(Boolean).join(' - ').toUpperCase();
 
   return (
     <div style={{ fontFamily: 'Arial, sans-serif', fontSize: '8.5pt', color: '#000', maxWidth: '800px', margin: '0 auto', padding: '8px' }}>

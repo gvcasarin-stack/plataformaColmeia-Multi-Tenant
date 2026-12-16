@@ -41,10 +41,23 @@ function calcRow(row: CargaRow) {
   return { C, E, G, H };
 }
 
+// carga_levantamento guarda { incluir, rows } em JSON (editado no Conferir
+// Informações). Mantém compatibilidade com o formato antigo (array puro de
+// linhas, sem o campo incluir, sempre considerado incluído).
+function parseCargaLevantamento(raw: any): { incluir: boolean; rows: CargaRow[] } {
+  try {
+    if (raw) {
+      const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if (Array.isArray(parsed)) return { incluir: true, rows: parsed };
+      if (parsed && Array.isArray(parsed.rows)) return { incluir: parsed.incluir !== false, rows: parsed.rows };
+    }
+  } catch { /* ignore */ }
+  return { incluir: true, rows: CARGA_TEMPLATE };
+}
+
 interface MemorialDescritivoPreviewProps {
   distribuidora: string;
   projectData?: Record<string, any>;
-  onSaveCargaTable?: (rows: CargaRow[]) => Promise<void>;
 }
 
 const PLACEHOLDER_MAP: Record<string, string> = {
@@ -206,52 +219,15 @@ function PageBreakIndicator({ id, spacing, onSpacingChange }: {
   );
 }
 
-export function MemorialDescritivoPreview({ distribuidora, projectData, onSaveCargaTable }: MemorialDescritivoPreviewProps) {
+export function MemorialDescritivoPreview({ distribuidora, projectData }: MemorialDescritivoPreviewProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   const [generating, setGenerating] = useState(false);
   const [placaAdvertencia, setPlacaAdvertencia] = useState<{ nome: string; imagem_url: string } | null>(null);
   const [spacings, setSpacings] = useState<Record<string, number>>({});
 
-  // --- Tabela de Levantamento de Carga ---
-  const [cargaRows, setCargaRows] = useState<CargaRow[]>(() => {
-    try {
-      const saved = projectData?.carga_levantamento;
-      if (saved) {
-        const parsed = typeof saved === 'string' ? JSON.parse(saved) : saved;
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch { /* ignore */ }
-    return CARGA_TEMPLATE;
-  });
-  const [cargaSaving, setCargaSaving] = useState(false);
-  const [cargaSaved, setCargaSaved] = useState(false);
-
-  const updateCargaRow = (id: string, field: keyof CargaRow, value: string) => {
-    setCargaRows(prev => prev.map(r => r.id === id ? { ...r, [field]: value } : r));
-    setCargaSaved(false);
-  };
-
-  const addCargaRow = () => {
-    const newId = String(Date.now());
-    setCargaRows(prev => [...prev, { id: newId, descricao: '', potencia_w: '0', quantidade: '1', fp: '1', fd: '1' }]);
-    setCargaSaved(false);
-  };
-
-  const removeCargaRow = (id: string) => {
-    setCargaRows(prev => prev.filter(r => r.id !== id));
-    setCargaSaved(false);
-  };
-
-  const saveCarga = async () => {
-    if (!onSaveCargaTable) return;
-    setCargaSaving(true);
-    try {
-      await onSaveCargaTable(cargaRows);
-      setCargaSaved(true);
-    } finally {
-      setCargaSaving(false);
-    }
-  };
+  // --- Tabela de Levantamento de Carga (somente leitura — editada no Conferir
+  // Informações, grupo "Levantamento de Carga (Equatorial)") ---
+  const { incluir: cargaIncluida, rows: cargaRows } = parseCargaLevantamento(projectData?.carga_levantamento);
 
   const cargaTotals = cargaRows.reduce(
     (acc, row) => {
@@ -260,6 +236,7 @@ export function MemorialDescritivoPreview({ distribuidora, projectData, onSaveCa
     },
     { C: 0, E: 0, G: 0, H: 0 }
   );
+  const inversorLabel = parseFloat(String(projectData?.inversores_quantidade || '').replace(',', '.')) === 1 ? 'inversor' : 'inversores';
   const DECIMAL_FIELDS = [
     'potencia',
     'inversores_potencia',
@@ -307,7 +284,7 @@ export function MemorialDescritivoPreview({ distribuidora, projectData, onSaveCa
       const filename = `Memorial Descritivo - ${clientName}.pdf`;
       const blob = await pdf(
         React.createElement(MemorialDescritivoPDF, {
-          projectData: { ...projectData, carga_levantamento: JSON.stringify(cargaRows) },
+          projectData,
           placaAdvertencia,
         })
       ).toBlob();
@@ -504,7 +481,7 @@ export function MemorialDescritivoPreview({ distribuidora, projectData, onSaveCa
           uma <V>{`{{classificacao_da_usina}}`}</V> conectada à rede de distribuição de energia elétrica através
           sistema fotovoltaico de <strong><V>{`{{potencia}}`}</V></strong> kWp, composto
           por <V>{`{{modulos_quantidade}}`}</V> módulos de <V>{`{{modulos_potencia_wp}}`}</V> Wp
-          e <V>{`{{inversores_quantidade}}`}</V> inversor(es) de <V>{`{{inversores_potencia}}`}</V> kW,
+          e <V>{`{{inversores_quantidade}}`}</V> {inversorLabel} de <V>{`{{inversores_potencia}}`}</V> kW,
           caracterizado como <strong><V>{`{{modalidade_compensacao}}`}</V></strong>.
         </p>
       </div>
@@ -612,107 +589,61 @@ export function MemorialDescritivoPreview({ distribuidora, projectData, onSaveCa
         <h2 className={h2Class}>5. LEVANTAMENTO DE CARGA E CONSUMO</h2>
 
         <h3 className={h3Class}>5.1. Levantamento de Carga</h3>
-        <p className="mb-3 italic">Tabela 2 – Levantamento de carga</p>
 
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-xs mb-2">
-            <thead>
-              <tr className="bg-blue-900 text-white">
-                <th className="border border-gray-400 px-1 py-1 text-center w-8">ITEM</th>
-                <th className="border border-gray-400 px-1 py-1 text-left">DESCRIÇÃO</th>
-                <th className="border border-gray-400 px-1 py-1 text-center whitespace-nowrap">P (W)<br/>[A]</th>
-                <th className="border border-gray-400 px-1 py-1 text-center whitespace-nowrap">QUANT.<br/>[B]</th>
-                <th className="border border-gray-400 px-1 py-1 text-center whitespace-nowrap">CI (kW)<br/>[C=(A×B)/1000]</th>
-                <th className="border border-gray-400 px-1 py-1 text-center whitespace-nowrap">FP<br/>[D]</th>
-                <th className="border border-gray-400 px-1 py-1 text-center whitespace-nowrap">CI (kVA)<br/>[E=C/D]</th>
-                <th className="border border-gray-400 px-1 py-1 text-center whitespace-nowrap">FD<br/>[F]</th>
-                <th className="border border-gray-400 px-1 py-1 text-center whitespace-nowrap">D(kW)<br/>[G=C×F]</th>
-                <th className="border border-gray-400 px-1 py-1 text-center whitespace-nowrap">D(kVA)<br/>[H=E×F]</th>
-                {onSaveCargaTable && <th className="border border-gray-400 px-1 py-1 w-6"></th>}
-              </tr>
-            </thead>
-            <tbody>
-              {cargaRows.map((row, idx) => {
-                const { C, E, G, H } = calcRow(row);
-                const inputCls = 'w-full bg-transparent border-0 outline-none text-center text-xs py-0 px-0 focus:bg-blue-50 dark:focus:bg-blue-900/20 rounded';
-                const inputDescCls = 'w-full bg-transparent border-0 outline-none text-xs py-0 px-0 focus:bg-blue-50 dark:focus:bg-blue-900/20 rounded';
-                const isEditable = !!onSaveCargaTable;
-                return (
-                  <tr key={row.id} className={idx % 2 === 0 ? 'bg-white dark:bg-gray-900' : 'bg-gray-50 dark:bg-gray-800/50'}>
-                    <td className="border border-gray-300 px-1 py-0.5 text-center">{idx + 1}</td>
-                    <td className="border border-gray-300 px-1 py-0.5">
-                      {isEditable
-                        ? <input className={inputDescCls} value={row.descricao} onChange={e => updateCargaRow(row.id, 'descricao', e.target.value)} />
-                        : row.descricao}
-                    </td>
-                    <td className="border border-gray-300 px-1 py-0.5 text-center">
-                      {isEditable
-                        ? <input className={inputCls} value={row.potencia_w} onChange={e => updateCargaRow(row.id, 'potencia_w', e.target.value)} />
-                        : row.potencia_w}
-                    </td>
-                    <td className="border border-gray-300 px-1 py-0.5 text-center">
-                      {isEditable
-                        ? <input className={inputCls} value={row.quantidade} onChange={e => updateCargaRow(row.id, 'quantidade', e.target.value)} />
-                        : row.quantidade}
-                    </td>
-                    <td className="border border-gray-300 px-1 py-0.5 text-center text-gray-700 dark:text-gray-300">{fmtBR(C)}</td>
-                    <td className="border border-gray-300 px-1 py-0.5 text-center">
-                      {isEditable
-                        ? <input className={inputCls} value={row.fp} onChange={e => updateCargaRow(row.id, 'fp', e.target.value)} />
-                        : row.fp}
-                    </td>
-                    <td className="border border-gray-300 px-1 py-0.5 text-center text-gray-700 dark:text-gray-300">{fmtBR(E)}</td>
-                    <td className="border border-gray-300 px-1 py-0.5 text-center">
-                      {isEditable
-                        ? <input className={inputCls} value={row.fd} onChange={e => updateCargaRow(row.id, 'fd', e.target.value)} />
-                        : row.fd}
-                    </td>
-                    <td className="border border-gray-300 px-1 py-0.5 text-center text-gray-700 dark:text-gray-300">{fmtBR(G)}</td>
-                    <td className="border border-gray-300 px-1 py-0.5 text-center text-gray-700 dark:text-gray-300">{fmtBR(H)}</td>
-                    {isEditable && (
-                      <td className="border border-gray-300 px-1 py-0.5 text-center">
-                        <button
-                          type="button"
-                          onClick={() => removeCargaRow(row.id)}
-                          className="text-red-400 hover:text-red-600 text-xs leading-none"
-                          title="Remover linha"
-                        >✕</button>
-                      </td>
-                    )}
+        {!cargaIncluida ? (
+          <p className="italic text-gray-500 dark:text-gray-400">Não aplicável a este projeto.</p>
+        ) : (
+          <>
+            <p className="mb-3 italic">Tabela 2 – Levantamento de carga</p>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-xs mb-2">
+                <thead>
+                  <tr className="bg-blue-900 text-white">
+                    <th className="border border-gray-400 px-1 py-1 text-center w-8">ITEM</th>
+                    <th className="border border-gray-400 px-1 py-1 text-left">DESCRIÇÃO</th>
+                    <th className="border border-gray-400 px-1 py-1 text-center whitespace-nowrap">P (W)<br/>[A]</th>
+                    <th className="border border-gray-400 px-1 py-1 text-center whitespace-nowrap">QUANT.<br/>[B]</th>
+                    <th className="border border-gray-400 px-1 py-1 text-center whitespace-nowrap">CI (kW)<br/>[C=(A×B)/1000]</th>
+                    <th className="border border-gray-400 px-1 py-1 text-center whitespace-nowrap">FP<br/>[D]</th>
+                    <th className="border border-gray-400 px-1 py-1 text-center whitespace-nowrap">CI (kVA)<br/>[E=C/D]</th>
+                    <th className="border border-gray-400 px-1 py-1 text-center whitespace-nowrap">FD<br/>[F]</th>
+                    <th className="border border-gray-400 px-1 py-1 text-center whitespace-nowrap">D(kW)<br/>[G=C×F]</th>
+                    <th className="border border-gray-400 px-1 py-1 text-center whitespace-nowrap">D(kVA)<br/>[H=E×F]</th>
                   </tr>
-                );
-              })}
-              <tr className="font-semibold bg-blue-50 dark:bg-blue-900/20">
-                <td className="border border-gray-300 px-1 py-0.5" colSpan={onSaveCargaTable ? 3 : 3}></td>
-                <td className="border border-gray-300 px-1 py-0.5 text-center font-bold" colSpan={1}>TOTAL</td>
-                <td className="border border-gray-300 px-1 py-0.5 text-center">{fmtBR(cargaTotals.C)}</td>
-                <td className="border border-gray-300 px-1 py-0.5"></td>
-                <td className="border border-gray-300 px-1 py-0.5 text-center">{fmtBR(cargaTotals.E)}</td>
-                <td className="border border-gray-300 px-1 py-0.5"></td>
-                <td className="border border-gray-300 px-1 py-0.5 text-center">{fmtBR(cargaTotals.G)}</td>
-                <td className="border border-gray-300 px-1 py-0.5 text-center">{fmtBR(cargaTotals.H)}</td>
-                {onSaveCargaTable && <td className="border border-gray-300 px-1 py-0.5"></td>}
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        {onSaveCargaTable && (
-          <div className="flex items-center gap-2 mt-2 no-print">
-            <button
-              type="button"
-              onClick={addCargaRow}
-              className="text-xs px-2 py-1 rounded border border-blue-300 dark:border-blue-600 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
-            >+ Adicionar linha</button>
-            <button
-              type="button"
-              onClick={saveCarga}
-              disabled={cargaSaving}
-              className="text-xs px-3 py-1 rounded bg-green-600 hover:bg-green-700 text-white disabled:opacity-50 transition-colors"
-            >{cargaSaving ? 'Salvando…' : cargaSaved ? '✓ Salvo' : 'Salvar tabela'}</button>
-          </div>
+                </thead>
+                <tbody>
+                  {cargaRows.map((row, idx) => {
+                    const { C, E, G, H } = calcRow(row);
+                    return (
+                      <tr key={row.id} className={idx % 2 === 0 ? 'bg-white dark:bg-gray-900' : 'bg-gray-50 dark:bg-gray-800/50'}>
+                        <td className="border border-gray-300 px-1 py-0.5 text-center">{idx + 1}</td>
+                        <td className="border border-gray-300 px-1 py-0.5">{row.descricao}</td>
+                        <td className="border border-gray-300 px-1 py-0.5 text-center">{row.potencia_w}</td>
+                        <td className="border border-gray-300 px-1 py-0.5 text-center">{row.quantidade}</td>
+                        <td className="border border-gray-300 px-1 py-0.5 text-center text-gray-700 dark:text-gray-300">{fmtBR(C)}</td>
+                        <td className="border border-gray-300 px-1 py-0.5 text-center">{row.fp}</td>
+                        <td className="border border-gray-300 px-1 py-0.5 text-center text-gray-700 dark:text-gray-300">{fmtBR(E)}</td>
+                        <td className="border border-gray-300 px-1 py-0.5 text-center">{row.fd}</td>
+                        <td className="border border-gray-300 px-1 py-0.5 text-center text-gray-700 dark:text-gray-300">{fmtBR(G)}</td>
+                        <td className="border border-gray-300 px-1 py-0.5 text-center text-gray-700 dark:text-gray-300">{fmtBR(H)}</td>
+                      </tr>
+                    );
+                  })}
+                  <tr className="font-semibold bg-blue-50 dark:bg-blue-900/20">
+                    <td className="border border-gray-300 px-1 py-0.5" colSpan={3}></td>
+                    <td className="border border-gray-300 px-1 py-0.5 text-center font-bold" colSpan={1}>TOTAL</td>
+                    <td className="border border-gray-300 px-1 py-0.5 text-center">{fmtBR(cargaTotals.C)}</td>
+                    <td className="border border-gray-300 px-1 py-0.5"></td>
+                    <td className="border border-gray-300 px-1 py-0.5 text-center">{fmtBR(cargaTotals.E)}</td>
+                    <td className="border border-gray-300 px-1 py-0.5"></td>
+                    <td className="border border-gray-300 px-1 py-0.5 text-center">{fmtBR(cargaTotals.G)}</td>
+                    <td className="border border-gray-300 px-1 py-0.5 text-center">{fmtBR(cargaTotals.H)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
-
       </div>
 
       {/* ==================== 6. PADRÃO DE ENTRADA ==================== */}
