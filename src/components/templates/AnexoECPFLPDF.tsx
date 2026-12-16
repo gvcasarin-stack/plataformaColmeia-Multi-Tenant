@@ -125,7 +125,7 @@ export function AnexoECPFLPDF({
   // potência total dos inversores (kW), calculada a partir das listas realmente
   // cadastradas — não o campo genérico "potencia" do projeto.
   const potenciaGeracaoKw = getPotenciaGeracaoReal(projectData);
-  const potenciaGeracao = potenciaGeracaoKw > 0 ? `${fmtBR(potenciaGeracaoKw)} kW` : '';
+  const potenciaGeracao = potenciaGeracaoKw > 0 ? `${fmtBR(potenciaGeracaoKw, 3)} kW` : '';
 
   const fases = get('fases_instalacao') || '';
   const tensaoInversorPadrao = fases.toLowerCase().includes('trif') ? '380 V' : '220 V';

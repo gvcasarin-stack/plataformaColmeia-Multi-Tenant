@@ -395,7 +395,7 @@ export function FormularioSolicitacaoPDF({ projectData }: FormularioSolicitacaoP
   });
 
   const kwpTotal = getTotalKwp(pd);
-  const potenciaKwp = kwpTotal > 0 ? fmtBR(kwpTotal) : '___';
+  const potenciaKwp = kwpTotal > 0 ? fmtBR(kwpTotal, 3) : '___';
 
   // Area total do arranjo — soma a area de cada linha (mesmo calculo usado por
   // linha: area_unitaria_m2 x quantidade), em vez de usar modulos_area_m2 (campo
@@ -406,9 +406,9 @@ export function FormularioSolicitacaoPDF({ projectData }: FormularioSolicitacaoP
     return sum + areaUnit * qty;
   }, 0);
   const invKwTotal = getTotalInversorKw(pd);
-  const totalInvPotencia = invKwTotal > 0 ? fmtBR(invKwTotal) : '___';
+  const totalInvPotencia = invKwTotal > 0 ? fmtBR(invKwTotal, 3) : '___';
   const pgNum = getPotenciaGeracao(pd);
-  const potenciaGeracao = pgNum > 0 ? fmtBR(pgNum) : '___';
+  const potenciaGeracao = pgNum > 0 ? fmtBR(pgNum, 3) : '___';
   const totalModulosQtd = getTotalModulosQtd(pd);
   const cargaDeclarada = parseFloat(String(pd?.carga_declarada_kw || '0')) || 0;
   const potenciaDisp = parseFloat(String(pd?.potencia_disponibilizada_kw || '0')) || 0;
@@ -868,7 +868,7 @@ export function FormularioSolicitacaoPDF({ projectData }: FormularioSolicitacaoP
                 <View style={[s.d2, { width: '5%', textAlign: 'center' }]}><Text>{i + 1}</Text></View>
                 <View style={[s.d2, { width: '16%', textAlign: 'center' }]}><Text>{m.potencia_wp || v('modulos_potencia_wp', pd)}</Text></View>
                 <View style={[s.d2, { width: '12%', textAlign: 'center' }]}><Text>{m.quantidade || '1'}</Text></View>
-                <View style={[s.d2, { width: '18%', textAlign: 'center' }]}><Text>{kwp > 0 ? fmtBR(kwp) : potenciaKwp}</Text></View>
+                <View style={[s.d2, { width: '18%', textAlign: 'center' }]}><Text>{kwp > 0 ? fmtBR(kwp, 3) : potenciaKwp}</Text></View>
                 <View style={[s.d2, { width: '16%', textAlign: 'center' }]}><Text>{area > 0 ? fmtBR(area) : v('modulos_area_m2', pd)}</Text></View>
                 <View style={[s.d2, { width: '20%', textAlign: 'center' }]}><Text>{m.fabricante || v('modulos_fabricante', pd)}</Text></View>
                 <View style={[s.d2, { width: '13%', textAlign: 'center' }]}><Text>{m.modelo || v('modulos_modelo', pd)}</Text></View>

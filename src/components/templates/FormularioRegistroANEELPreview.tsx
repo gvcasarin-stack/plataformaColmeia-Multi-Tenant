@@ -207,11 +207,11 @@ export function FormularioRegistroANEELPreview({ projectData = {} }: FormularioR
                 <tr><td style={LBL}>CEP:</td><td style={VAL}>{get('cliente_cep')}</td></tr>
 
                 <tr><td style={BAR} colSpan={2}>DADOS DA CENTRAL GERADORA:</td></tr>
-                <tr><td style={LBL}>Potência Total dos Módulos (kW):</td><td style={VAL}>{fmtBR(getTotalKwpFromModulos(projectData))} kWp</td></tr>
+                <tr><td style={LBL}>Potência Total dos Módulos (kW):</td><td style={VAL}>{fmtBR(getTotalKwpFromModulos(projectData), 3)} kWp</td></tr>
                 <tr><td style={LBL}>Quantidade de Módulos:</td><td style={VAL}>{qtdModulos || ''}</td></tr>
                 <tr><td style={LBL}>Fabricante(s) dos Módulos:</td><td style={VAL}>{modulosList[0]?.fabricante || ''}</td></tr>
                 <tr><td style={LBL}>Modelo(s) dos Módulos:</td><td style={VAL}>{modulosList[0]?.modelo || ''}</td></tr>
-                <tr><td style={LBL}>Potência Total dos Inversores (kW):</td><td style={VAL}>{fmtBR(getTotalInversorKw(projectData))} kW</td></tr>
+                <tr><td style={LBL}>Potência Total dos Inversores (kW):</td><td style={VAL}>{fmtBR(getTotalInversorKw(projectData), 3)} kW</td></tr>
                 <tr><td style={LBL}>Fabricante(s) dos Inversores:</td><td style={VAL}>{inversoresList[0]?.fabricante || ''}</td></tr>
                 <tr><td style={LBL}>Modelo(s) dos Inversores:</td><td style={VAL}>{inversoresList[0]?.modelo || ''}</td></tr>
                 <tr><td style={LBL}>Área Total dos Arranjos (m²):</td><td style={VAL}>{areaTotalArranjos ? `${fmtBR(areaTotalArranjos)} m²` : ''}</td></tr>

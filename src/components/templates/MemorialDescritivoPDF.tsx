@@ -129,7 +129,9 @@ function v(placeholder: string, projectData?: Record<string, any>): string {
   if (raw !== undefined && raw !== null && raw !== '' && raw !== 0) {
     if (fieldKey && DECIMAL_FIELDS.has(fieldKey)) {
       const num = parseFloat(String(raw).replace(',', '.'));
-      if (!isNaN(num)) return num.toFixed(2).replace('.', ',');
+      // Potência total (kWp) usa 3 casas para ficar fiel ao cálculo real
+      // (Wp × quantidade / 1000), que costuma ter 3 casas significativas.
+      if (!isNaN(num)) return num.toFixed(fieldKey === 'potencia' ? 3 : 2).replace('.', ',');
     }
     if (fieldKey === 'client_state') {
       const abbr = String(raw).toUpperCase();
@@ -892,7 +894,7 @@ export function MemorialDescritivoPDF({
             const tableLabel = `4${letter}`;
             const wp = parseFloat(String(m.potencia_wp || '0')) || 0;
             const qty = parseInt(String(m.quantidade || '0')) || 0;
-            const kwp = wp > 0 && qty > 0 ? ((wp * qty) / 1000).toFixed(2).replace('.', ',') : '___';
+            const kwp = wp > 0 && qty > 0 ? ((wp * qty) / 1000).toFixed(3).replace('.', ',') : '___';
             const kwpLabel = hasMulti ? 'Potência parcial (este modelo)' : 'Potência total instalada';
             return (
               <View key={idx} style={styles.sectionBreak}>

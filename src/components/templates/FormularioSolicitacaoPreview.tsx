@@ -178,7 +178,7 @@ export function FormularioSolicitacaoPreview({ projectData }: FormularioSolicita
   });
 
   const kwpTotal = getTotalKwp(projectData);
-  const potenciaKwp = kwpTotal > 0 ? fmtBR(kwpTotal) : null;
+  const potenciaKwp = kwpTotal > 0 ? fmtBR(kwpTotal, 3) : null;
 
   // Área total do arranjo — soma a área de cada linha (mesmo cálculo usado por
   // linha: area_unitaria_m2 × quantidade), em vez de usar modulos_area_m2 (campo
@@ -190,10 +190,10 @@ export function FormularioSolicitacaoPreview({ projectData }: FormularioSolicita
   }, 0);
 
   const invKwTotal = getTotalInversorKw(projectData);
-  const totalInvPotencia = invKwTotal > 0 ? fmtBR(invKwTotal) : '';
+  const totalInvPotencia = invKwTotal > 0 ? fmtBR(invKwTotal, 3) : '';
 
   const pgNum = getPotenciaGeracao(projectData);
-  const potenciaGeracao = pgNum > 0 ? fmtBR(pgNum) : null;
+  const potenciaGeracao = pgNum > 0 ? fmtBR(pgNum, 3) : null;
 
   const cargaDeclarada = parseFloat(String(projectData?.carga_declarada_kw || '0')) || 0;
   const potenciaDisp = parseFloat(String(projectData?.potencia_disponibilizada_kw || '0')) || 0;
@@ -781,7 +781,7 @@ export function FormularioSolicitacaoPreview({ projectData }: FormularioSolicita
                       <td style={{ ...D2, textAlign: 'center', color: '#4472C4' }}>{i + 1}</td>
                       <td style={{ ...D2, textAlign: 'center' }}>{m.potencia_wp || <V>{`{{modulos_potencia_wp}}`}</V>}</td>
                       <td style={{ ...D2, textAlign: 'center' }}>{m.quantidade || '1'}</td>
-                      <td style={{ ...D2, textAlign: 'center' }}>{kwp > 0 ? fmtBR(kwp) : (potenciaKwp ?? <V>{`{{potencia}}`}</V>)}</td>
+                      <td style={{ ...D2, textAlign: 'center' }}>{kwp > 0 ? fmtBR(kwp, 3) : (potenciaKwp ?? <V>{`{{potencia}}`}</V>)}</td>
                       <td style={{ ...D2, textAlign: 'center' }}>{area > 0 ? fmtBR(area) : (projectData?.modulos_area_m2 || '')}</td>
                       <td style={{ ...D2, textAlign: 'center' }}>{m.fabricante || <V>{`{{modulos_fabricante}}`}</V>}</td>
                       <td style={{ ...D2, textAlign: 'center' }}>{m.modelo || <V>{`{{modulos_modelo}}`}</V>}</td>

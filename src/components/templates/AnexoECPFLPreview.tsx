@@ -129,7 +129,7 @@ export function AnexoECPFLPreview({ projectData = {} }: AnexoECPFLPreviewProps) 
   // potência total dos inversores (kW), calculada a partir das listas realmente
   // cadastradas — não o campo genérico "potencia" do projeto.
   const potenciaGeracaoKw = getPotenciaGeracaoReal(projectData);
-  const potenciaGeracao = potenciaGeracaoKw > 0 ? `${fmtBR(potenciaGeracaoKw)} kW` : '';
+  const potenciaGeracao = potenciaGeracaoKw > 0 ? `${fmtBR(potenciaGeracaoKw, 3)} kW` : '';
 
   // Tensão nominal do inversor — padrão 220 V se monofásico, 380 V se trifásico
   const fases = get('fases_instalacao') || '';

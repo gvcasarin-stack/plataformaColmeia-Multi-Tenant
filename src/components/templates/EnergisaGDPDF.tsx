@@ -356,7 +356,7 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
           </View>
           <View style={s.row} wrap={false}>
             <Text style={[s.lbl, w(3)]}>Potência Instalada de Geração (kWp):</Text>
-            <Text style={[s.valc, w(9)]}>{potenciaGeracaoKwp ? potenciaGeracaoKwp.toFixed(2).replace('.', ',') : ''}</Text>
+            <Text style={[s.valc, w(9)]}>{potenciaGeracaoKwp ? potenciaGeracaoKwp.toFixed(3).replace('.', ',') : ''}</Text>
           </View>
           <View style={s.row} wrap={false}>
             <Text style={[s.lbl, w(3)]}>Tipo da Fonte de Geração:</Text>
@@ -719,7 +719,7 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
           <View style={s.row} wrap={false}>
             <Text style={[s.valc, { width: '10.09%', fontFamily: 'Helvetica-Bold' }]}>BAIXA</Text>
             <Text style={[s.valc, { width: '10.09%' }]}>{get('cabos_por_fase') || '1'}</Text>
-            <Text style={[s.valc, { width: '12%', fontFamily: 'Helvetica-Bold' }]}>{fmtBR(getTotalInversorKw(projectData))}</Text>
+            <Text style={[s.valc, { width: '12%', fontFamily: 'Helvetica-Bold' }]}>{fmtBR(getTotalInversorKw(projectData), 3)}</Text>
             <Text style={[s.valc, { width: '5.32%' }]}>{get('secao_fase_mm2') || ' '}</Text>
             <Text style={[s.valc, { width: '18.75%' }]}>{get('secao_neutro_mm2') || ' '}</Text>
             <Text style={[s.valc, { width: '12.75%' }]}>{get('secao_aterramento_mm2') || ' '}</Text>
@@ -772,14 +772,14 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
                 <Text style={[s.valc, { width: '26%' }]}>{m?.modelo || ' '}</Text>
                 <Text style={[s.valc, { width: '14%' }]}>{m ? fmtBR(areaLinha) : ' '}</Text>
                 <Text style={[s.valc, { width: '12%' }]}>{m ? fmtBR(unitKw) : ' '}</Text>
-                <Text style={[s.valc, { width: '12%', borderRightWidth: 0 }]}>{m ? fmtBR(unitKw * qty) : ' '}</Text>
+                <Text style={[s.valc, { width: '12%', borderRightWidth: 0 }]}>{m ? fmtBR(unitKw * qty, 3) : ' '}</Text>
               </View>
             );
           })}
           <View style={s.row} wrap={false}>
             <Text style={[s.val, { width: '62%' }]}></Text>
             <Text style={[s.lbl, { width: '14%', textAlign: 'center' }]}>Área Total: {fmtBR(areaTotalArranjos)}m²</Text>
-            <Text style={[s.lbl, { width: '24%', textAlign: 'center', borderRightWidth: 0 }]}>Potência Total (kW): {fmtBR(getTotalKwpFromModulos(projectData))}</Text>
+            <Text style={[s.lbl, { width: '24%', textAlign: 'center', borderRightWidth: 0 }]}>Potência Total (kW): {fmtBR(getTotalKwpFromModulos(projectData), 3)}</Text>
           </View>
         </View>
 
@@ -805,14 +805,14 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
                 <Text style={[s.valc, { width: '22%' }]}>{inv?.fabricante || ' '}</Text>
                 <Text style={[s.valc, { width: '26%' }]}>{inv?.modelo || ' '}</Text>
                 <Text style={[s.valc, { width: '13%' }]}>{inv ? fmtBR(unitKw) : ' '}</Text>
-                <Text style={[s.valc, { width: '13%' }]}>{inv ? fmtBR(unitKw * qty) : ' '}</Text>
+                <Text style={[s.valc, { width: '13%' }]}>{inv ? fmtBR(unitKw * qty, 3) : ' '}</Text>
                 <Text style={[s.valc, { width: '12%', borderRightWidth: 0 }]}>{inv?.tensao || ' '}</Text>
               </View>
             );
           })}
           <View style={s.row} wrap={false}>
             <Text style={[s.val, { width: '75%' }]}></Text>
-            <Text style={[s.lbl, { width: '25%', textAlign: 'center', borderRightWidth: 0 }]}>Potência Total (kW): {fmtBR(getTotalInversorKw(projectData))}</Text>
+            <Text style={[s.lbl, { width: '25%', textAlign: 'center', borderRightWidth: 0 }]}>Potência Total (kW): {fmtBR(getTotalInversorKw(projectData), 3)}</Text>
           </View>
         </View>
 
@@ -963,7 +963,7 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
                 ['Fabricante:', modulosList[0]?.fabricante || '', false],
                 ['Modelo:', modulosList[0]?.modelo || '', false],
                 ['Qtd. módulos:', String(modulosList.reduce((a, m) => a + (parseFloat(String(m.quantidade || '0').replace(',', '.')) || 0), 0) || ''), false],
-                ['Potência total:', `${fmtBR(getTotalKwpFromModulos(projectData))} kWp`, true],
+                ['Potência total:', `${fmtBR(getTotalKwpFromModulos(projectData), 3)} kWp`, true],
               ].map(([lbl, val, bold], i) => (
                 <View key={i} style={s.row} wrap={false}>
                   <Text style={[s.lbl, { width: '38%' }]}>{lbl as string}</Text>
@@ -978,7 +978,7 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
                 ['Fabricante:', inversoresList[0]?.fabricante || '', false],
                 ['Modelo:', inversoresList[0]?.modelo || '', false],
                 ['Qtd. inversores:', String(inversoresList.reduce((a, iv) => a + (parseFloat(String(iv.quantidade || '0').replace(',', '.')) || 0), 0) || ''), false],
-                ['Potência total:', `${fmtBR(getTotalInversorKw(projectData))} kW`, true],
+                ['Potência total:', `${fmtBR(getTotalInversorKw(projectData), 3)} kW`, true],
                 ['DPS CA (A):', get('dps_ca_ka'), false],
                 ['DPS CC (A):', get('dps_cc_ka'), false],
               ].map(([lbl, val, bold], i) => (
@@ -1029,8 +1029,8 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
               <Text style={{ position: 'absolute', top: '15%', left: '47%', fontSize: 8, fontFamily: 'Helvetica-Bold' }}>{get('disjuntor_corrente_a') ? `${get('disjuntor_corrente_a')}A` : ''}</Text>
               <Text style={{ position: 'absolute', top: '18%', left: '88%', fontSize: 8, fontFamily: 'Helvetica-Bold' }}>{get('disjuntor_quadro_ca_corrente_a') ? `${get('disjuntor_quadro_ca_corrente_a')}A` : ''}</Text>
               <Text style={{ position: 'absolute', top: '33%', left: '84%', fontSize: 8, fontFamily: 'Helvetica-Bold' }}>{get('dps_ca_ka') ? `${get('dps_ca_ka')}kA` : ''}</Text>
-              <Text style={{ position: 'absolute', top: '73%', left: '26%', fontSize: 8, fontFamily: 'Helvetica-Bold' }}>{fmtBR(getTotalInversorKw(projectData))} kW</Text>
-              <Text style={{ position: 'absolute', top: '92%', left: '76%', fontSize: 8, fontFamily: 'Helvetica-Bold' }}>{fmtBR(getTotalKwpFromModulos(projectData))} kWp</Text>
+              <Text style={{ position: 'absolute', top: '73%', left: '26%', fontSize: 8, fontFamily: 'Helvetica-Bold' }}>{fmtBR(getTotalInversorKw(projectData), 3)} kW</Text>
+              <Text style={{ position: 'absolute', top: '92%', left: '76%', fontSize: 8, fontFamily: 'Helvetica-Bold' }}>{fmtBR(getTotalKwpFromModulos(projectData), 3)} kWp</Text>
               <Text style={{ position: 'absolute', top: '57%', left: '52%', fontSize: 8, fontFamily: 'Helvetica-Bold' }}>{get('disjuntor_cc_corrente_a') ? `${get('disjuntor_cc_corrente_a')}A` : ''}</Text>
               <Text style={{ position: 'absolute', top: '75%', left: '52%', fontSize: 8, fontFamily: 'Helvetica-Bold' }}>{get('dps_cc_ka') ? `${get('dps_cc_ka')}kA` : ''}</Text>
             </View>

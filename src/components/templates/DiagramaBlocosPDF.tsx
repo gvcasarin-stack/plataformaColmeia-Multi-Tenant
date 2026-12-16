@@ -104,7 +104,7 @@ export function DiagramaBlocosPDF({ projectData }: DiagramaBlocosPDFProps) {
   const modulosWp = parseFloat(String(pd?.modulos_potencia_wp || '0')) || 0;
 
   const kwpTotal = getTotalKwp(pd);
-  const potenciaTotal = kwpTotal > 0 ? fmt2(kwpTotal) : '___';
+  const potenciaTotal = kwpTotal > 0 ? kwpTotal.toFixed(3).replace('.', ',') : '___';
 
   const stringsLine = (() => {
     const totalStrings = parseInt(String(pd?.modulos_total_strings || '0')) || 0;

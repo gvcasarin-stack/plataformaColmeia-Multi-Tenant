@@ -395,8 +395,8 @@ export function AnexoFCPFLPDF({ projectData = {} }: AnexoFCPFLPDFProps) {
             ['3.5) Quantidade total de inversores:', inversoresQtdTotalF > 0 ? String(inversoresQtdTotalF) : ''],
             ['3.6) Listar fabricantes dos inversores:', inversoresFabricantesF],
             ['3.7) Listar modelos dos inversores:', inversoresModelosF],
-            ['3.8) Potência de pico dos módulos (soma das potências dos módulos, kWp): *', modulosKwpTotalF > 0 ? `${fmtBR(modulosKwpTotalF)} kWp` : ''],
-            ['3.9) Potência Nominal dos inversores (soma das potências nominais dos inversores, kW): *', inversoresKwTotalF > 0 ? `${fmtBR(inversoresKwTotalF)} kW` : ''],
+            ['3.8) Potência de pico dos módulos (soma das potências dos módulos, kWp): *', modulosKwpTotalF > 0 ? `${fmtBR(modulosKwpTotalF, 3)} kWp` : ''],
+            ['3.9) Potência Nominal dos inversores (soma das potências nominais dos inversores, kW): *', inversoresKwTotalF > 0 ? `${fmtBR(inversoresKwTotalF, 3)} kW` : ''],
             ['3.10) Data pretendida para entrada em operação (dd/mm/aaaa):', get('data_inicio_operacao')],
           ] as [string, string][]).map(([label, value], i) => (
             <View key={i} style={s.row} wrap={false}>

@@ -412,14 +412,25 @@ export function EquipamentoListItem(props: Props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modAreaUnitaria, modQtd]);
 
-  // Auto-calcula disjuntor_ca_corrente_a a partir de corrente_nominal quando vazio
+  // Auto-calcula disjuntor_ca_corrente_a a partir de corrente_nominal: preenche
+  // quando vazio (comportamento original) e também recalcula quando a corrente
+  // nominal muda depois de preenchida (ex.: troca de modelo de inversor) — do
+  // contrário um disjuntor sugerido para a corrente antiga ficava "preso" e
+  // desatualizado (abaixo da margem de 25% exigida) mesmo após a corrente
+  // nominal mudar. Fora isso, o usuário continua podendo editar livremente.
   const invCorrNominal = tipo === 'inversor' ? (props.item as InversorItem).corrente_nominal : undefined;
+  const prevInvCorrNominalRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     if (tipo !== 'inversor') return;
     const inv = props.item as InversorItem;
-    if (inv.disjuntor_ca_corrente_a) return;
-    const corr = parseFloat(String(inv.corrente_nominal || '').replace(',', '.'));
+    const corrStr = inv.corrente_nominal || '';
+    const isFirstRun = prevInvCorrNominalRef.current === undefined;
+    const corrChanged = !isFirstRun && prevInvCorrNominalRef.current !== corrStr;
+    prevInvCorrNominalRef.current = corrStr;
+
+    if (inv.disjuntor_ca_corrente_a && !corrChanged) return;
+    const corr = parseFloat(String(corrStr).replace(',', '.'));
     if (isNaN(corr) || corr <= 0) return;
     const nearest = sugerirDisjuntorComercial(corr);
     if (nearest !== undefined) updateField('disjuntor_ca_corrente_a', String(nearest));
@@ -589,7 +600,7 @@ export function EquipamentoListItem(props: Props) {
 
   const summaryLabel = tipo === 'modulo'
     ? (m.fabricante && m.modelo
-      ? `${m.fabricante} / ${m.modelo}${m.potencia_wp ? ` — ${m.potencia_wp} Wp` : ''}${m.quantidade && m.quantidade !== '1' ? ` × ${m.quantidade}` : ''}${moduloTotalKwp > 0 ? ` — ${fmtBR(moduloTotalKwp)} kWp` : ''}${statusTag}`
+      ? `${m.fabricante} / ${m.modelo}${m.potencia_wp ? ` — ${m.potencia_wp} Wp` : ''}${m.quantidade && m.quantidade !== '1' ? ` × ${m.quantidade}` : ''}${moduloTotalKwp > 0 ? ` — ${fmtBR(moduloTotalKwp, 3)} kWp` : ''}${statusTag}`
       : `Módulo ${index + 1}`)
     : (inv.fabricante && inv.modelo
       ? `${inv.fabricante} / ${inv.modelo}${inversorPotenciaKw > 0 ? ` — ${fmtBR(inversorPotenciaKw)} kW` : ''}${inv.quantidade && inv.quantidade !== '1' ? ` × ${inv.quantidade}` : ''}${statusTag}`
@@ -840,7 +851,7 @@ export function EquipamentoListItem(props: Props) {
                   value={fabricanteInput}
                   onChange={e => handleFabricanteChange(e.target.value)}
                   onFocus={() => fabricanteInput.length >= 2 && setShowSugg(true)}
-                  placeholder="Ex: JA Solar"
+                  placeholder={tipo === 'inversor' ? 'Ex: Fronius' : 'Ex: JA Solar'}
                   className="mt-0.5 h-7 text-xs"
                 />
                 {showSugg && (loadingSugg || suggestions.length > 0) && (
@@ -905,7 +916,7 @@ export function EquipamentoListItem(props: Props) {
                 <div className="flex-1">
                   <Label className="text-[11px] text-gray-500">Potência Total (kWp)</Label>
                   <div className="mt-0.5 h-7 px-2 flex items-center text-xs bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded text-gray-600 dark:text-gray-300">
-                    {moduloTotalKwp > 0 ? `${fmtBR(moduloTotalKwp)} kWp` : '—'}
+                    {moduloTotalKwp > 0 ? `${fmtBR(moduloTotalKwp, 3)} kWp` : '—'}
                   </div>
                 </div>
               </div>

@@ -176,11 +176,11 @@ export function FormularioRegistroANEELPDF({ projectData = {}, scale = 1 }: Form
           <Row label="CEP:" value={get('cliente_cep')} />
 
           <Text style={s.bar}>DADOS DA CENTRAL GERADORA:</Text>
-          <Row label="Potência Total dos Módulos (kW):" value={`${fmtBR(getTotalKwpFromModulos(projectData))} kWp`} />
+          <Row label="Potência Total dos Módulos (kW):" value={`${fmtBR(getTotalKwpFromModulos(projectData), 3)} kWp`} />
           <Row label="Quantidade de Módulos:" value={qtdModulos ? String(qtdModulos) : ''} />
           <Row label="Fabricante(s) dos Módulos:" value={modulosList[0]?.fabricante || ''} />
           <Row label="Modelo(s) dos Módulos:" value={modulosList[0]?.modelo || ''} />
-          <Row label="Potência Total dos Inversores (kW):" value={`${fmtBR(getTotalInversorKw(projectData))} kW`} />
+          <Row label="Potência Total dos Inversores (kW):" value={`${fmtBR(getTotalInversorKw(projectData), 3)} kW`} />
           <Row label="Fabricante(s) dos Inversores:" value={inversoresList[0]?.fabricante || ''} />
           <Row label="Modelo(s) dos Inversores:" value={inversoresList[0]?.modelo || ''} />
           <Row label="Área Total dos Arranjos (m²):" value={areaTotalArranjos ? `${fmtBR(areaTotalArranjos)} m²` : ''} />

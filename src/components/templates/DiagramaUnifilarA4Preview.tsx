@@ -151,7 +151,7 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
   // ── Derived values ─────────────────────────────────────────────────────────
   const modQtd    = getTotalModulosQtd(pd);
   const potTotal  = getTotalKwp(pd);
-  const potKwp    = fn(potTotal);
+  const potKwp    = fn(potTotal, 3);
 
   // Strings data from new fields
   const totalStrings = parseInt(fv(pd.modulos_total_strings, '0')) || 0;

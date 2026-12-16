@@ -465,13 +465,13 @@ export function AnexoFCPFLPreview({ projectData = {} }: AnexoFCPFLPreviewProps) 
             <td style={L}>3.8) Potência de pico dos módulos (soma das potências dos módulos, kWp): *</td>
             <td style={VC}>&nbsp;</td>
             <td style={VC}>&nbsp;</td>
-            <td style={VC}>{modulosKwpTotalF > 0 ? `${fmtBR(modulosKwpTotalF)} kWp` : ''}</td>
+            <td style={VC}>{modulosKwpTotalF > 0 ? `${fmtBR(modulosKwpTotalF, 3)} kWp` : ''}</td>
           </tr>
           <tr>
             <td style={L}>3.9) Potência Nominal dos inversores (soma das potências nominais dos inversores, kW): *</td>
             <td style={VC}>&nbsp;</td>
             <td style={VC}>&nbsp;</td>
-            <td style={VC}>{inversoresKwTotalF > 0 ? `${fmtBR(inversoresKwTotalF)} kW` : ''}</td>
+            <td style={VC}>{inversoresKwTotalF > 0 ? `${fmtBR(inversoresKwTotalF, 3)} kW` : ''}</td>
           </tr>
           <tr>
             <td style={L}>3.10) Data pretendida para entrada em operação (dd/mm/aaaa):</td>

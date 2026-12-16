@@ -336,7 +336,9 @@ export function MemorialDescritivoPreview({ distribuidora, projectData, onSaveCa
       let displayValue = String(value).toUpperCase();
       if (fieldKey && DECIMAL_FIELDS.includes(fieldKey)) {
         const num = parseFloat(String(value).replace(',', '.'));
-        if (!isNaN(num)) displayValue = num.toFixed(2).replace('.', ',');
+        // Potência total (kWp) usa 3 casas para ficar fiel ao cálculo real
+        // (Wp × quantidade / 1000), que costuma ter 3 casas significativas.
+        if (!isNaN(num)) displayValue = num.toFixed(fieldKey === 'potencia' ? 3 : 2).replace('.', ',');
       }
       if (fieldKey === 'client_state') {
         displayValue = STATE_NAMES[String(value).toUpperCase()] || displayValue;
@@ -894,7 +896,7 @@ export function MemorialDescritivoPreview({ distribuidora, projectData, onSaveCa
           const tableLabel = `4${letter}`;
           const wp = parseFloat(String(m.potencia_wp || '0')) || 0;
           const qty = parseInt(String(m.quantidade || '0')) || 0;
-          const kwp = wp > 0 && qty > 0 ? ((wp * qty) / 1000).toFixed(2).replace('.', ',') : '___';
+          const kwp = wp > 0 && qty > 0 ? ((wp * qty) / 1000).toFixed(3).replace('.', ',') : '___';
           return (
             <div key={idx} className={`${sectionClass}${idx === 0 ? ` ${PAGE_BREAK}` : ''}`}>
               {idx === 0 && <h2 className={h2Class}>7. DIMENSIONAMENTO DO GERADOR</h2>}
