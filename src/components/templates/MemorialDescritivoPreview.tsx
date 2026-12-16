@@ -41,18 +41,18 @@ function calcRow(row: CargaRow) {
   return { C, E, G, H };
 }
 
-// carga_levantamento guarda { incluir, rows } em JSON (editado no Conferir
-// Informações). Mantém compatibilidade com o formato antigo (array puro de
-// linhas, sem o campo incluir, sempre considerado incluído).
-function parseCargaLevantamento(raw: any): { incluir: boolean; rows: CargaRow[] } {
+// carga_levantamento guarda as linhas em JSON (editado no Conferir Informações,
+// junto do campo "Carga Declarada da UC"). Mantém compatibilidade com o formato
+// intermediário { incluir, rows } usado brevemente em produção.
+function parseCargaLevantamento(raw: any): CargaRow[] {
   try {
     if (raw) {
       const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
-      if (Array.isArray(parsed)) return { incluir: true, rows: parsed };
-      if (parsed && Array.isArray(parsed.rows)) return { incluir: parsed.incluir !== false, rows: parsed.rows };
+      if (Array.isArray(parsed)) return parsed;
+      if (parsed && Array.isArray(parsed.rows)) return parsed.rows;
     }
   } catch { /* ignore */ }
-  return { incluir: true, rows: CARGA_TEMPLATE };
+  return CARGA_TEMPLATE;
 }
 
 interface MemorialDescritivoPreviewProps {
@@ -226,8 +226,8 @@ export function MemorialDescritivoPreview({ distribuidora, projectData }: Memori
   const [spacings, setSpacings] = useState<Record<string, number>>({});
 
   // --- Tabela de Levantamento de Carga (somente leitura — editada no Conferir
-  // Informações, grupo "Levantamento de Carga (Equatorial)") ---
-  const { incluir: cargaIncluida, rows: cargaRows } = parseCargaLevantamento(projectData?.carga_levantamento);
+  // Informações, junto do campo "Carga Declarada da UC") ---
+  const cargaRows = parseCargaLevantamento(projectData?.carga_levantamento);
 
   const cargaTotals = cargaRows.reduce(
     (acc, row) => {
@@ -590,11 +590,7 @@ export function MemorialDescritivoPreview({ distribuidora, projectData }: Memori
 
         <h3 className={h3Class}>5.1. Levantamento de Carga</h3>
 
-        {!cargaIncluida ? (
-          <p className="italic text-gray-500 dark:text-gray-400">Não aplicável a este projeto.</p>
-        ) : (
-          <>
-            <p className="mb-3 italic">Tabela 2 – Levantamento de carga</p>
+        <p className="mb-3 italic">Tabela 2 – Levantamento de carga</p>
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-xs mb-2">
                 <thead>
@@ -642,8 +638,6 @@ export function MemorialDescritivoPreview({ distribuidora, projectData }: Memori
                 </tbody>
               </table>
             </div>
-          </>
-        )}
       </div>
 
       {/* ==================== 6. PADRÃO DE ENTRADA ==================== */}

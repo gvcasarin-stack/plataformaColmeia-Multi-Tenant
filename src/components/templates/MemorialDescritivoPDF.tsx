@@ -692,9 +692,16 @@ export function MemorialDescritivoPDF({
           <SH2>5. LEVANTAMENTO DE CARGA E CONSUMO</SH2>
           <SH3>5.1. Levantamento de Carga</SH3>
           {(() => {
-            // carga_levantamento guarda { incluir, rows } em JSON (editado no Conferir
-            // Informações). Compatível com o formato antigo (array puro de linhas).
-            let incluir = true;
+            // carga_levantamento guarda as linhas em JSON (editado no Conferir Informações,
+            // junto do campo "Carga Declarada da UC"). Compatível com o formato
+            // intermediário { incluir, rows } usado brevemente em produção. Sem linhas
+            // salvas (projeto nunca aberto no Conferir Informações), cai no padrão abaixo
+            // em vez de deixar a seção em branco.
+            const CARGA_TEMPLATE_FALLBACK = [
+              { id: '1', descricao: 'Tomadas Uso Geral',      potencia_w: '100',  quantidade: '30', fp: '0,92', fd: '1' },
+              { id: '2', descricao: 'Tomadas Uso Específico', potencia_w: '4500', quantidade: '1',  fp: '0,95', fd: '1' },
+              { id: '3', descricao: 'Iluminação Geral',        potencia_w: '50',   quantidade: '10', fp: '0,90', fd: '1' },
+            ];
             let rows: any[] = [];
             try {
               const raw = projectData?.carga_levantamento;
@@ -703,15 +710,11 @@ export function MemorialDescritivoPDF({
                 if (Array.isArray(parsed)) {
                   rows = parsed;
                 } else if (parsed && Array.isArray(parsed.rows)) {
-                  incluir = parsed.incluir !== false;
                   rows = parsed.rows;
                 }
               }
             } catch { /* ignore */ }
-
-            if (!incluir) {
-              return <Text style={styles.italic}>Não aplicável a este projeto.</Text>;
-            }
+            if (rows.length === 0) rows = CARGA_TEMPLATE_FALLBACK;
 
             function parseBR(val: string): number {
               return parseFloat(String(val).replace(',', '.')) || 0;
@@ -737,16 +740,6 @@ export function MemorialDescritivoPDF({
                 <Text style={[styles.tdHeader, styles.tdCenter, { width: 45, borderRightWidth: 0 }]}>D(kVA)</Text>
               </View>
               {(() => {
-              if (rows.length === 0) {
-                return (
-                  <View style={styles.tableRowLast}>
-                    <Text style={[styles.tdValue, styles.italic, styles.tdCenter, { flex: 1 }]}>
-                      Dados do levantamento de carga a serem preenchidos
-                    </Text>
-                  </View>
-                );
-              }
-
               let totC = 0, totE = 0, totG = 0, totH = 0;
               const renderedRows = rows.map((row: any, idx: number) => {
                 const A = parseBR(row.potencia_w);
