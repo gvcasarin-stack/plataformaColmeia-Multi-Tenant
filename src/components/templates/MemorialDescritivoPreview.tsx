@@ -60,6 +60,8 @@ const PLACEHOLDER_MAP: Record<string, string> = {
   '{{conta_contrato}}': 'conta_contrato',
   '{{classe_uc}}': 'classe_uc',
   '{{endereco}}': 'endereco_local',
+  '{{numero_endereco}}': 'numero_endereco_cliente',
+  '{{bairro}}': 'bairro_cliente',
   '{{numero_poste_transformador}}': 'numero_poste_transformador',
   '{{coord_utm_x}}': 'coord_utm_x',
   '{{coord_utm_y}}': 'coord_utm_y',
@@ -577,7 +579,7 @@ export function MemorialDescritivoPreview({ distribuidora, projectData, onSaveCa
             <tr><td className={tdLabelClass + " w-2/5"}>Número da Conta Contrato</td><td className={tdClass}><V>{`{{conta_contrato}}`}</V></td></tr>
             <tr><td className={tdLabelClass}>Classe</td><td className={tdClass}><V>{`{{classe_uc}}`}</V></td></tr>
             <tr><td className={tdLabelClass}>Nome do Titular da CC</td><td className={tdClass}><V>{`{{cliente_nome}}`}</V></td></tr>
-            <tr><td className={tdLabelClass}>Endereço Completo</td><td className={tdClass}><V>{`{{endereco}}`}</V>, <V>{`{{cidade}}`}</V> - <V>{`{{estado}}`}</V></td></tr>
+            <tr><td className={tdLabelClass}>Endereço Completo</td><td className={tdClass}><V>{`{{endereco}}`}</V>, Nº <V>{`{{numero_endereco}}`}</V> - <V>{`{{bairro}}`}</V>, <V>{`{{cidade}}`}</V> - <V>{`{{estado}}`}</V></td></tr>
             <tr><td className={tdLabelClass}>Número de identificação do poste e/ou transformador mais próximo</td><td className={tdClass}><V>{`{{numero_poste_transformador}}`}</V></td></tr>
             <tr><td className={tdLabelClass}>Coordenadas georreferenciadas</td><td className={tdClass}>X: <V>{`{{coord_utm_x}}`}</V>, Y: <V>{`{{coord_utm_y}}`}</V>, Fuso UTM: <V>{`{{coord_utm_fuso}}`}</V></td></tr>
           </tbody>

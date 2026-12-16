@@ -9,6 +9,8 @@ const PLACEHOLDER_MAP: Record<string, string> = {
   '{{cliente_nome}}': 'nomeClienteFinal',
   '{{cliente_cpf}}': 'cpf_cnpj_cliente_final',
   '{{endereco}}': 'endereco_local',
+  '{{numero_endereco}}': 'numero_endereco_cliente',
+  '{{bairro}}': 'bairro_cliente',
   '{{cliente_cep}}': 'cliente_cep',
   '{{cidade}}': 'client_city',
   '{{estado}}': 'client_state',
@@ -456,7 +458,7 @@ export function FormularioSolicitacaoPDF({ projectData }: FormularioSolicitacaoP
             <View style={[s.l, { width: '48%' }]}><Text>Contatos telefônicos</Text></View>
           </View>
           <View style={s.row}>
-            <View style={[s.d, { width: '52%' }]}><Text>{v('endereco', pd)}</Text></View>
+            <View style={[s.d, { width: '52%' }]}><Text>{`${v('endereco', pd)}, Nº ${v('numero_endereco', pd)} - ${v('bairro', pd)}`}</Text></View>
             <View style={[s.l, { width: '14%' }]}><Text>Celular</Text></View>
             <View style={[s.d, { width: '17%' }]}><Text>{v('cliente_celular', pd)}</Text></View>
             <View style={[s.d, { width: '17%' }]}><Text style={{ textAlign: 'center' }}>Fixo: -</Text></View>

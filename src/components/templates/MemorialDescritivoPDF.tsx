@@ -26,6 +26,8 @@ const PLACEHOLDER_MAP: Record<string, string> = {
   '{{conta_contrato}}': 'conta_contrato',
   '{{classe_uc}}': 'classe_uc',
   '{{endereco}}': 'endereco_local',
+  '{{numero_endereco}}': 'numero_endereco_cliente',
+  '{{bairro}}': 'bairro_cliente',
   '{{numero_poste_transformador}}': 'numero_poste_transformador',
   '{{coord_utm_x}}': 'coord_utm_x',
   '{{coord_utm_y}}': 'coord_utm_y',
@@ -658,7 +660,7 @@ export function MemorialDescritivoPDF({
             <InfoRow label="Nome do Titular da CC" value={v('cliente_nome', projectData)} />
             <InfoRow
               label="Endereço Completo"
-              value={`${v('endereco', projectData)}, ${v('cidade', projectData)} - ${v('estado', projectData)}`}
+              value={`${v('endereco', projectData)}, Nº ${v('numero_endereco', projectData)} - ${v('bairro', projectData)}, ${v('cidade', projectData)} - ${v('estado', projectData)}`}
             />
             <InfoRow
               label="Número de identificação do poste e/ou transformador mais próximo"

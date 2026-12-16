@@ -14,6 +14,8 @@ const PLACEHOLDER_MAP: Record<string, string> = {
   '{{cliente_nome}}': 'nomeClienteFinal',
   '{{cliente_cpf}}': 'cpf_cnpj_cliente_final',
   '{{endereco}}': 'endereco_local',
+  '{{numero_endereco}}': 'numero_endereco_cliente',
+  '{{bairro}}': 'bairro_cliente',
   '{{cliente_cep}}': 'cliente_cep',
   '{{cidade}}': 'client_city',
   '{{estado}}': 'client_state',
@@ -312,7 +314,7 @@ export function FormularioSolicitacaoPreview({ projectData }: FormularioSolicita
               <td colSpan={3} style={L}>Contatos telefônicos</td>
             </tr>
             <tr>
-              <td colSpan={5} style={D}><V upper>{`{{endereco}}`}</V></td>
+              <td colSpan={5} style={D}><V upper>{`{{endereco}}`}</V>, Nº <V upper>{`{{numero_endereco}}`}</V> - <V upper>{`{{bairro}}`}</V></td>
               <td style={L}>Celular</td>
               <td style={D}><V>{`{{cliente_celular}}`}</V></td>
               <td style={{ ...D, textAlign: 'center' }}>Fixo: -</td>
