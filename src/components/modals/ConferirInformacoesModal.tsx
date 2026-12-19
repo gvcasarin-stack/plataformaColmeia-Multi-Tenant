@@ -1064,6 +1064,11 @@ export function ConferirInformacoesModal({ open, onClose, fields, onSave, projec
     // Material de Isolação do Dimensionamento dos Cabos CC não é mais uma escolha
     // (PVC/EPR) — normaliza projetos antigos que ainda tenham um desses valores salvos.
     formatted.cabo_isolacao_material = CABO_CC_ISOLACAO_FIXO;
+    // "Nº Poste / Transformador" é mais comum não ter do que ter — projetos sem esse
+    // dado (campo vazio) já abrem marcados como "Não incluir" por padrão.
+    if (!formatted.numero_poste_transformador) {
+      formatted.numero_poste_transformador = SKIP_DEFAULT_VALUES.numero_poste_transformador;
+    }
     setLocalFields(formatted);
     setSkippedFields(initSkippedFields(formatted));
     setCustomOverrides(initCustomOverrides(fields));

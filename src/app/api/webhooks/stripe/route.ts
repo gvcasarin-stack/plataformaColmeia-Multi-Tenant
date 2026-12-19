@@ -169,6 +169,21 @@ export async function POST(request: NextRequest) {
         await handleInvoicePaymentSucceeded(event.data.object as Stripe.Invoice);
         break;
 
+      case 'invoice.paid': {
+        // Pagamento marcado manualmente como pago no painel da Stripe (ex: cliente
+        // pagou por fora, por Pix) dispara "invoice.paid" mas NÃO "invoice.payment_succeeded"
+        // — sem isso, a organização fica com acesso suspenso mesmo com a fatura já quitada.
+        // Cobranças normais (cartão) disparam os dois eventos; paid_out_of_band distingue
+        // o caso manual para não reprocessar (e reenviar e-mail de confirmação) à toa.
+        const paidInvoice = event.data.object as Stripe.Invoice;
+        if (paidInvoice.paid_out_of_band) {
+          await handleInvoicePaymentSucceeded(paidInvoice);
+        } else {
+          devLog.log('[Stripe Webhook] invoice.paid ignorado (já tratado via invoice.payment_succeeded):', paidInvoice.id);
+        }
+        break;
+      }
+
       case 'invoice.payment_failed':
         await handleInvoicePaymentFailed(event.data.object as Stripe.Invoice);
         break;
