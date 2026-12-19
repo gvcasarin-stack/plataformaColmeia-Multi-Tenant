@@ -45,23 +45,7 @@ export async function GET(request: NextRequest) {
     devLog.log('[API Tenant Organization] Executando query:', { tenantId, tenantSlug });
     
     let query = supabase.from('organizations').select(`
-      id,
-      name,
-      slug,
-      plan_id,
-      settings,
-      contact_email,
-      status,
-      is_trial,
-      trial_start_date,
-      trial_end_date,
-      subscription_status,
-      stripe_customer_id,
-      stripe_subscription_id,
-      payment_method_added,
-      next_billing_date,
-      created_at,
-      updated_at,
+      *,
       plans:plan_id (
         id,
         plan_code,
@@ -157,6 +141,7 @@ export async function GET(request: NextRequest) {
         trial_start_date: organization.trial_start_date,
         trial_end_date: organization.trial_end_date,
         subscription_status: organization.subscription_status,
+        subscription_cancel_at: organization.subscription_cancel_at ?? null,
         stripe_customer_id: organization.stripe_customer_id,
         stripe_subscription_id: organization.stripe_subscription_id,
         payment_method_added: organization.payment_method_added,

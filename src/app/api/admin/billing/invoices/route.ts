@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/service';
 import { devLog } from '@/lib/utils/productionLogger';
+import { requireTenantAdmin } from '@/lib/billing/auth';
 
 export async function GET(request: NextRequest) {
   try {
@@ -9,6 +10,9 @@ export async function GET(request: NextRequest) {
     if (!tenantId) {
       return NextResponse.json({ error: 'Tenant não identificado' }, { status: 400 });
     }
+
+    const user = await requireTenantAdmin(request, tenantId);
+    if (user instanceof NextResponse) return user;
 
     const stripeKey = process.env.STRIPE_SECRET_KEY;
     if (!stripeKey) {

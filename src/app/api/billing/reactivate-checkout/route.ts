@@ -78,6 +78,9 @@ export async function POST(request: NextRequest) {
         tenantId: org.id,
         planType: org.plan || 'basico',
       },
+      subscription_data: {
+        metadata: { organizationId: org.id, tenantId: org.id, planType: org.plan || 'basico' },
+      },
     };
 
     // Reaproveitar o customer Stripe existente se houver

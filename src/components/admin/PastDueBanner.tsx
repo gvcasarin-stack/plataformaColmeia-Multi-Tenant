@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { billingFetch } from '@/lib/billing/billingFetch';
 import { AlertTriangle, CreditCard, X, Loader2 } from 'lucide-react';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { devLog } from '@/lib/utils/productionLogger';
@@ -39,7 +40,7 @@ export function PastDueBanner() {
     setLoadingPortal(true);
     setPortalError(null);
     try {
-      const res = await fetch('/api/billing/portal', {
+      const res = await billingFetch('/api/billing/portal', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ returnUrl: window.location.href }),

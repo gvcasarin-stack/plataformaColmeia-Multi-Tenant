@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AlertTriangle, CheckCircle, XCircle, Clock, ExternalLink, RefreshCw, Search } from 'lucide-react';
 import { useAuth } from '@/lib/hooks/useAuth';
+import { billingFetch } from '@/lib/billing/billingFetch';
 import { devLog } from '@/lib/utils/productionLogger';
 
 interface TenantBilling {
@@ -15,6 +16,7 @@ interface TenantBilling {
   slug: string;
   status: string;
   subscription_status: string;
+  subscription_cancel_at: string | null;
   payment_failure_count: number;
   last_payment_failure_at: string | null;
   stripe_customer_id: string | null;
@@ -67,7 +69,7 @@ export default function SuperadminAssinaturasPage() {
     try {
       const { createTenantHeaders } = await import('@/lib/utils/tenant-helper');
       const headers = await createTenantHeaders(user!.id);
-      const res = await fetch('/api/superadmin/tenants-billing', { headers });
+      const res = await billingFetch('/api/superadmin/tenants-billing', { headers });
       const result = await res.json();
       if (result.success) {
         setTenants(result.data);
@@ -232,6 +234,11 @@ export default function SuperadminAssinaturasPage() {
                       </td>
                       <td className="px-4 py-3">
                         <StatusBadge status={t.subscription_status} isTrial={t.is_trial} />
+                        {t.subscription_cancel_at && (
+                          <p className="mt-1 text-xs font-medium text-amber-600">
+                            Cancela em {new Date(t.subscription_cancel_at).toLocaleDateString('pt-BR')}
+                          </p>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-center">
                         {(t.payment_failure_count ?? 0) > 0 ? (

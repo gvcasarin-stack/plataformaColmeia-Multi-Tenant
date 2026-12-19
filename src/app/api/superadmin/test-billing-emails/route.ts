@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { SESClient, SendEmailCommand } from '@aws-sdk/client-ses';
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/service';
 import { devLog } from '@/lib/utils/productionLogger';
+import { requireSuperadmin } from '@/lib/billing/auth';
 import { billingEmailTemplate } from '@/lib/services/billingEmailTemplates';
 
 const TEST_RECIPIENT = 'atendimento@colmeiasolar.com';
@@ -42,28 +43,10 @@ async function send(to: string, subject: string, bodyHtml: string) {
 
 export async function POST(request: NextRequest) {
   try {
-    const tenantId = request.headers.get('x-tenant-id');
-    if (!tenantId) {
-      return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    }
+    const user = await requireSuperadmin(request);
+    if (user instanceof NextResponse) return user;
 
     const supabase = createSupabaseServiceRoleClient();
-
-    const authHeader = request.headers.get('authorization');
-    if (authHeader) {
-      const token = authHeader.replace('Bearer ', '');
-      const { data: { user } } = await supabase.auth.getUser(token);
-      if (user) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('role')
-          .eq('id', user.id)
-          .single();
-        if (profile?.role !== 'superadmin') {
-          return NextResponse.json({ error: 'Acesso restrito a superadmin' }, { status: 403 });
-        }
-      }
-    }
 
     // Dados fictícios usados em todos os templates de exemplo
     const orgName = 'Empresa Teste Solar';

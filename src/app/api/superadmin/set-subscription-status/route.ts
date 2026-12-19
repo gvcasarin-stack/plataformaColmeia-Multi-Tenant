@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/service';
 import { devLog } from '@/lib/utils/productionLogger';
+import { requireSuperadmin } from '@/lib/billing/auth';
 
 const ALLOWED_STATUSES = ['active', 'past_due', 'suspended', 'canceled'];
 
@@ -8,28 +9,10 @@ const ALLOWED_STATUSES = ['active', 'past_due', 'suspended', 'canceled'];
 // na hora, sem precisar esperar o próximo sync automático com a Stripe.
 export async function POST(request: NextRequest) {
   try {
-    const tenantId = request.headers.get('x-tenant-id');
-    if (!tenantId) {
-      return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    }
+    const user = await requireSuperadmin(request);
+    if (user instanceof NextResponse) return user;
 
     const supabase = createSupabaseServiceRoleClient();
-
-    const authHeader = request.headers.get('authorization');
-    if (authHeader) {
-      const token = authHeader.replace('Bearer ', '');
-      const { data: { user } } = await supabase.auth.getUser(token);
-      if (user) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('role')
-          .eq('id', user.id)
-          .single();
-        if (profile?.role !== 'superadmin') {
-          return NextResponse.json({ error: 'Acesso restrito a superadmin' }, { status: 403 });
-        }
-      }
-    }
 
     const { organizationId, status } = await request.json();
 
@@ -43,7 +26,12 @@ export async function POST(request: NextRequest) {
 
     const { data: org, error: updateError } = await supabase
       .from('organizations')
-      .update({ subscription_status: status, updated_at: new Date().toISOString() })
+      .update({
+        subscription_status: status,
+        updated_at: new Date().toISOString(),
+        // Reativar recomeça o prazo de 7 dias; sem isso o próximo sync suspenderia de novo.
+        ...(status === 'active' && { payment_failure_count: 0, first_payment_failure_at: null }),
+      })
       .eq('id', organizationId)
       .select('id, name, subscription_status')
       .single();

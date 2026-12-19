@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import Stripe from 'stripe';
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/service';
-import { devLog } from '@/lib/utils/productionLogger';
+import { criticalLog } from '@/lib/utils/productionLogger';
+import { requireTenantAdmin } from '@/lib/billing/auth';
+import { createStripeClient } from '@/lib/billing/reconcile';
 
 export async function POST(request: NextRequest) {
   try {
@@ -10,40 +11,49 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Tenant não identificado' }, { status: 400 });
     }
 
-    const stripeKey = process.env.STRIPE_SECRET_KEY;
-    if (!stripeKey) {
-      return NextResponse.json({ error: 'Stripe não configurado' }, { status: 500 });
-    }
-
     const supabase = createSupabaseServiceRoleClient();
-    const { data: org, error } = await supabase
+    const { data: org } = await supabase
       .from('organizations')
-      .select('stripe_customer_id, name')
+      .select('stripe_customer_id, slug, subscription_status')
       .eq('id', tenantId)
-      .single();
+      .maybeSingle();
 
-    if (error || !org?.stripe_customer_id) {
-      devLog.error('[BillingPortal] Customer Stripe não encontrado para tenant:', tenantId);
-      return NextResponse.json({ error: 'Customer Stripe não encontrado' }, { status: 404 });
+    // Com o acesso suspenso o cliente não consegue nem entrar; sem esta exceção ele não
+    // teria como pagar. O host vem do middleware/Vercel, não do que o navegador declara.
+    const host = request.headers.get('host') || '';
+    const isSuspendedTenantPage =
+      org?.subscription_status === 'suspended' &&
+      host === `${org.slug}.gerenciamentofotovoltaico.com.br`;
+    if (!isSuspendedTenantPage) {
+      const user = await requireTenantAdmin(request, tenantId);
+      if (user instanceof NextResponse) return user;
     }
 
-    const stripe = new Stripe(stripeKey, { apiVersion: '2024-12-18.acacia' });
-
-    let body: { returnUrl?: string } = {};
-    try { body = await request.json(); } catch {}
-
-    const origin = request.headers.get('origin') || request.nextUrl.origin;
-    const returnUrl = body.returnUrl || `${origin}/admin/assinaturas`;
+    if (!org?.stripe_customer_id) {
+      return NextResponse.json({ error: 'Nenhuma assinatura encontrada para esta conta' }, { status: 404 });
+    }
+    const stripe = createStripeClient();
+    if (!stripe) return NextResponse.json({ error: 'Stripe não configurado' }, { status: 500 });
 
     const session = await stripe.billingPortal.sessions.create({
       customer: org.stripe_customer_id,
-      return_url: returnUrl,
+      return_url: await getReturnUrl(request, host),
     });
-
-    devLog.log('[BillingPortal] Portal criado para:', org.name);
     return NextResponse.json({ url: session.url });
   } catch (error: any) {
-    devLog.error('[BillingPortal] Erro:', error.message);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    criticalLog.error('[BillingPortal] Erro ao abrir o portal', error);
+    return NextResponse.json({ error: 'Não foi possível abrir o portal de pagamento' }, { status: 500 });
+  }
+}
+
+// Só volta para o próprio site, nunca para um endereço externo enviado na requisição.
+async function getReturnUrl(request: NextRequest, host: string): Promise<string> {
+  const fallback = `${host.startsWith('localhost') ? 'http' : 'https'}://${host}/admin/assinaturas`;
+  try {
+    const { returnUrl } = await request.json();
+    const url = new URL(returnUrl);
+    return url.host === host && /^https?:$/.test(url.protocol) ? returnUrl : fallback;
+  } catch {
+    return fallback;
   }
 }

@@ -31,6 +31,7 @@ import {
   Gauge,
 } from 'lucide-react';
 import { useAuth } from '@/lib/hooks/useAuth';
+import { billingFetch } from '@/lib/billing/billingFetch';
 import { devLog } from '@/lib/utils/productionLogger';
 import { openStripeCheckoutInNewTab } from '@/lib/stripe/client';
 import { getStripePlans } from '@/lib/stripe/config';
@@ -46,6 +47,7 @@ interface Organization {
   trial_end_date: string;
   is_trial: boolean;
   subscription_status: string;
+  subscription_cancel_at?: string | null;
   payment_method_added: boolean;
 }
 
@@ -100,7 +102,7 @@ export default function AssinaturasPage() {
   const [loadingTenants, setLoadingTenants] = useState(false);
   const [tenantsFilter, setTenantsFilter] = useState('all');
   const [syncing, setSyncing] = useState(false);
-  const [syncResult, setSyncResult] = useState<{ updated: number; unchanged: number; errors: number; details?: { name: string; old: string; new: string; stripeStatus: string }[]; errorDetails?: { name: string; error: string }[]; unchangedDetails?: { name: string; stripeStatus: string; cancelAtPeriodEnd: boolean; mappedTo: string }[] } | null>(null);
+  const [syncResult, setSyncResult] = useState<{ updated: number; unchanged: number; errors: number; details?: { name: string; old: string; new: string; stripeStatus: string }[]; errorDetails?: { name: string; error: string }[]; unchangedDetails?: { name: string; stripeStatus: string; cancelAt: string | null; mappedTo: string }[]; held?: string[]; audit?: { name: string; reason: string }[] } | null>(null);
 
   const isSuperAdmin = user?.role === 'superadmin' || (user?.profile as any)?.role === 'superadmin';
 
@@ -319,7 +321,7 @@ export default function AssinaturasPage() {
     try {
       const { createTenantHeaders } = await import('@/lib/utils/tenant-helper');
       const headers = await createTenantHeaders(user!.id);
-      const res = await fetch('/api/billing/portal', {
+      const res = await billingFetch('/api/billing/portal', {
         method: 'POST',
         headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify({ returnUrl: window.location.href }),
@@ -344,7 +346,7 @@ export default function AssinaturasPage() {
     try {
       const { createTenantHeaders } = await import('@/lib/utils/tenant-helper');
       const headers = await createTenantHeaders(user.id);
-      const res = await fetch('/api/admin/billing/invoices', { headers });
+      const res = await billingFetch('/api/admin/billing/invoices', { headers });
       const result = await res.json();
       if (result.success) setInvoices(result.data || []);
     } catch {
@@ -361,7 +363,7 @@ export default function AssinaturasPage() {
     try {
       const { createTenantHeaders } = await import('@/lib/utils/tenant-helper');
       const headers = await createTenantHeaders(user!.id);
-      const res = await fetch('/api/superadmin/sync-stripe', {
+      const res = await billingFetch('/api/superadmin/sync-stripe', {
         method: 'POST',
         headers,
       });
@@ -370,7 +372,7 @@ export default function AssinaturasPage() {
         setSyncResult(result.results);
         await fetchTenantsBilling();
       } else {
-        setSyncResult({ updated: 0, unchanged: 0, errors: 1 });
+        setSyncResult({ updated: 0, unchanged: 0, errors: 1, errorDetails: [{ name: 'Sincronização', error: result.error || 'falhou' }] });
       }
     } catch {
       setSyncResult({ updated: 0, unchanged: 0, errors: 1 });
@@ -390,7 +392,7 @@ export default function AssinaturasPage() {
     try {
       const { createTenantHeaders } = await import('@/lib/utils/tenant-helper');
       const headers = await createTenantHeaders(user!.id);
-      const res = await fetch('/api/superadmin/set-subscription-status', {
+      const res = await billingFetch('/api/superadmin/set-subscription-status', {
         method: 'POST',
         headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify({ organizationId, status }),
@@ -413,7 +415,7 @@ export default function AssinaturasPage() {
     try {
       const { createTenantHeaders } = await import('@/lib/utils/tenant-helper');
       const headers = await createTenantHeaders(user.id);
-      const res = await fetch('/api/superadmin/tenants-billing', { headers });
+      const res = await billingFetch('/api/superadmin/tenants-billing', { headers });
       const result = await res.json();
       if (result.success) setTenantsBilling(result.data || []);
     } catch {
@@ -726,6 +728,17 @@ export default function AssinaturasPage() {
                 <p className="text-xs text-red-600 font-medium">{portalError}</p>
               )}
             </div>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {organization.subscription_status === 'active' && organization.subscription_cancel_at && (
+        <Alert className="border-l-4 border-l-amber-500 bg-amber-50">
+          <AlertTriangle className="h-4 w-4 text-amber-600" />
+          <AlertTitle className="text-amber-800">Cancelamento agendado</AlertTitle>
+          <AlertDescription className="text-amber-700">
+            Sua assinatura termina em {new Date(organization.subscription_cancel_at).toLocaleDateString('pt-BR')} e não será
+            renovada. Para continuar, reative em &quot;Gerenciar assinatura&quot; antes dessa data.
           </AlertDescription>
         </Alert>
       )}
@@ -1204,7 +1217,7 @@ export default function AssinaturasPage() {
                   <span className="text-xs font-normal text-slate-500 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full">Superadmin</span>
                 </CardTitle>
                 <div className="flex items-center gap-2 flex-wrap">
-                  {['all', 'past_due', 'suspended', 'canceled', 'active', 'trial'].map(f => (
+                  {['all', 'past_due', 'suspended', 'canceling', 'canceled', 'active', 'trial'].map(f => (
                     <button
                       key={f}
                       onClick={() => setTenantsFilter(f)}
@@ -1214,7 +1227,7 @@ export default function AssinaturasPage() {
                           : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
                       }`}
                     >
-                      {{ all: 'Todos', past_due: 'Inadimplentes', suspended: 'Suspensos', canceled: 'Cancelados', active: 'Ativos', trial: 'Trial' }[f]}
+                      {{ all: 'Todos', past_due: 'Inadimplentes', suspended: 'Suspensos', canceling: 'Cancelamento agendado', canceled: 'Cancelados', active: 'Ativos', trial: 'Trial' }[f]}
                     </button>
                   ))}
                   <button
@@ -1257,12 +1270,27 @@ export default function AssinaturasPage() {
                         ))}
                       </div>
                     )}
+                    {syncResult.held && syncResult.held.length > 0 && (
+                      <p className="mt-2 text-red-600 text-[11px] font-medium bg-red-50 px-2 py-1 rounded">
+                        Bloqueios retidos por segurança (muitos de uma vez), ninguém foi cortado: {syncResult.held.join(', ')}
+                      </p>
+                    )}
+                    {syncResult.audit && syncResult.audit.length > 0 && (
+                      <div className="mt-2 space-y-1">
+                        <p className="text-[10px] text-amber-600 font-medium">Com acesso, mas sem pagamento:</p>
+                        {syncResult.audit.map((a, i) => (
+                          <div key={i} className="text-amber-700 font-mono text-[10px] bg-amber-50 px-2 py-1 rounded">
+                            {a.name}: {a.reason}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                     {syncResult.unchangedDetails && syncResult.unchangedDetails.length > 0 && (
                       <div className="mt-2 space-y-1">
                         <p className="text-[10px] text-slate-500 font-medium">Sem mudança (Stripe → banco):</p>
                         {syncResult.unchangedDetails.map((u, i) => (
                           <div key={i} className="text-slate-500 font-mono text-[10px] bg-slate-50 px-2 py-1 rounded">
-                            {u.name}: stripe={u.stripeStatus}{u.cancelAtPeriodEnd ? ' [cancel_at_period_end]' : ''} → {u.mappedTo}
+                            {u.name}: stripe={u.stripeStatus}{u.cancelAt ? ` [cancela em ${new Date(u.cancelAt).toLocaleDateString('pt-BR')}]` : ''} → {u.mappedTo}
                           </div>
                         ))}
                       </div>
@@ -1316,6 +1344,7 @@ export default function AssinaturasPage() {
                         .filter(t => {
                           if (tenantsFilter === 'all') return true;
                           if (tenantsFilter === 'trial') return t.is_trial;
+                          if (tenantsFilter === 'canceling') return !!t.subscription_cancel_at;
                           if (tenantsFilter === 'active') return t.subscription_status === 'active' && !t.is_trial;
                           return t.subscription_status === tenantsFilter;
                         })
@@ -1341,6 +1370,11 @@ export default function AssinaturasPage() {
                                 <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500">Cancelado</span>
                               ) : (
                                 <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600">{t.subscription_status || '—'}</span>
+                              )}
+                              {t.subscription_cancel_at && (
+                                <p className="mt-1 text-xs font-medium text-amber-600">
+                                  Cancela em {new Date(t.subscription_cancel_at).toLocaleDateString('pt-BR')}
+                                </p>
                               )}
                             </td>
                             <td className="px-4 py-3 text-center">

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { billingFetch } from '@/lib/billing/billingFetch';
 import { CreditCard, AlertTriangle, ArrowRight, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -12,7 +13,7 @@ export default function BloqueioPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/billing/portal', {
+      const res = await billingFetch('/api/billing/portal', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ returnUrl: window.location.origin + '/admin/assinaturas' }),

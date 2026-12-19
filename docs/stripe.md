@@ -104,7 +104,6 @@ metadata: {
 
 ### 2. **API de Sincronização**
 - [ ] Verificar se `/api/stripe/sync-payment` funciona
-- [ ] Verificar se `/api/stripe/simple-sync` funciona
 - [ ] Verificar permissões da chave Stripe
 - [ ] Verificar se subscription está sendo recuperada
 
@@ -145,7 +144,6 @@ metadata: {
 ### Backend:
 - `src/app/api/webhooks/stripe/route.ts` - Webhook principal
 - `src/app/api/stripe/sync-payment/route.ts` - Sincronização manual
-- `src/app/api/stripe/simple-sync/route.ts` - Sincronização simplificada
 - `src/lib/stripe/config.ts` - URLs e configurações
 
 ### Frontend:
