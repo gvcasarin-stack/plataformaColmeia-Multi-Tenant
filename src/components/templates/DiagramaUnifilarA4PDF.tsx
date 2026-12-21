@@ -15,6 +15,7 @@ import {
   View,
 } from '@react-pdf/renderer';
 import { getTotalKwp, getTotalModulosQtd, getAllModulos, getAllInversores, parseStringsModulos, getPhysicalInversores, getUnitModulos, getStatusTag, joinDistinct, type ModuloItem } from '@/lib/utils/equipmentParser';
+import { textWidth } from '@/lib/utils/textWidth';
 
 interface DiagramaUnifilarA4PDFProps {
   projectData?: Record<string, any>;
@@ -510,6 +511,15 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
   // igual (115+178 = 55+238), entao nada mais no desenho precisa mudar.
   const legendX = topBREntradaOriginal + 115;
   const legendW = 178;
+  // 2+ inversores sem DPS no Padrão de Entrada: o Quadro de Distribuição sobe
+  // (YSHIFT menor) e a legenda (y 28..243) ficava por cima dele. Nesse caso ela
+  // sobe até terminar 12 acima do quadro e vai 50 para a direita (ainda dentro da
+  // folga que já existe à direita, legendX+238). Nos demais casos nada muda.
+  const LEGEND_H = 215;
+  const qdDistTopY = 220 + YSHIFT;
+  const legendMove = isMultiInv && 28 + LEGEND_H > qdDistTopY - 12;
+  const legendY = legendMove ? qdDistTopY - 12 - LEGEND_H : 28;
+  const legendDrawX = legendX + (legendMove ? 50 : 0);
   const isSaidaAgrupada = isMultiInv && fv(pd.setup_configuracao_saidas) === 'agrupadas';
   const miInvShift = isSaidaAgrupada ? 75 : 0;
   const miQccShift = isSaidaAgrupada ? 75 : 0;
@@ -532,9 +542,81 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
   const mm = (v: number) => v * PT_PER_MM;
   // 2 inversores volta para A3 (A2 ficava grande demais só para 2) — a pedido
   // do usuario: 1->A4, 2->A3, 3->A2, 4+->A1.
+  // Dados do inversor (texto à esquerda da caixa): quando o nome (ou outro valor)
+  // é longo demais e entraria na caixa, o bloco vai para a esquerda só o
+  // necessário. Limite à esquerda: no inversor 1 até 120 a mais (a área visível
+  // acompanha); nos demais, o que a coluna anterior desenha nessa altura (rótulo
+  // INVERSOR N e textos de cabos; com 2 inversores, os relés e o ANTI-ILHAMENTO).
+  // Se nem assim couber, Marca/Modelo quebram em mais linhas (até 3 extras, as
+  // linhas de baixo descem junto); só em último caso a fonte diminui (mín. 5).
+  // Nomes normais: nada muda.
+  const SPEC_FS = 7.5;
+  const SPEC_LH = 7;
+  const tw = (s: string, bold = false) => textWidth(s, SPEC_FS, bold);
+  const wrapSpec = (labelW: number, value: string, avail: number, k: number): string[] => {
+    const w = (s: string) => textWidth(s, SPEC_FS, false) * k;
+    const tokens = String(value).match(/[^\s\-/]+[\s\-/]*|[\s\-/]+/g) || [String(value)];
+    const out: string[] = [];
+    let cur = '';
+    const room = () => avail - (out.length === 0 ? labelW * k : 0);
+    for (const tok of tokens) {
+      if (w((cur + tok).trimEnd()) <= room()) { cur += tok; continue; }
+      if (cur) { out.push(cur.trimEnd()); cur = ''; }
+      let t = tok.trimStart();
+      while (w(t.trimEnd()) > room() && t.length > 1) {
+        let n = 1;
+        while (n < t.length && w(t.slice(0, n + 1)) <= room()) n++;
+        out.push(t.slice(0, n)); t = t.slice(n);
+      }
+      cur = t;
+    }
+    if (cur.trimEnd() || out.length === 0) out.push(cur.trimEnd());
+    return out;
+  };
+  const specFit = (fab: any, mod: any, fabLabelW: number, modLabelW: number, otherWs: number[], fixedW: number, x0: number, boxX: number, minX: number) => {
+    const rightLimit = x0 + Math.max(boxX - x0 - 2, fixedW);
+    const baseW = Math.max(fixedW, ...otherWs);
+    const W = Math.max(baseW, fabLabelW + tw(String(fab ?? '')), modLabelW + tw(String(mod ?? '')));
+    const plain = (x: number) => ({ x, fs: SPEC_FS, fab: [fab], mod: [mod], off: [0, 0, 0] });
+    if (x0 + W <= rightLimit) return plain(x0);
+    if (Math.max(minX, rightLimit - W) + W <= rightLimit) return plain(rightLimit - W);
+    const x = minX;
+    const avail = rightLimit - x;
+    let best = null as null | { x: number; fs: number; fab: string[]; mod: string[]; off: number[] };
+    for (let fs = SPEC_FS; fs >= 5; fs -= 0.25) {
+      const k = fs / SPEC_FS;
+      if (baseW * k > avail) continue;
+      const f = wrapSpec(fabLabelW, String(fab ?? ''), avail, k), m = wrapSpec(modLabelW, String(mod ?? ''), avail, k);
+      best = { x, fs, fab: f, mod: m, off: [0, (f.length - 1) * SPEC_LH, (f.length + m.length - 2) * SPEC_LH] };
+      if (f.length + m.length - 2 <= 3) break;
+    }
+    return best || { x, fs: 5, fab: [fab], mod: [mod], off: [0, 0, 0] };
+  };
+  const singleSpecFit = specFit(singleInvSpec.fab, singleInvSpec.mod, tw('Marca: ', true), tw('Modelo: ', true), [
+    tw('Potencia: ', true) + tw(`${singleInvSpec.pot} kW`),
+    tw('Entrada - Tensao max: ', true) + tw(`${singleInvSpec.vccMax} Vcc`),
+    tw('  ') + tw('- Corrente max: ', true) + tw(`${singleInvSpec.iccMax} A`),
+    tw('Saida - Tensao: ', true) + tw(`${tensaoNom} Vca`),
+    tw('  ') + tw('- Corrente: ', true) + tw(`${singleInvSpec.corrOut} A`),
+    singleInvSpec.tag ? tw(String(singleInvSpec.tag), true) : 0,
+  ], tw('Ver datasheet para mais detalhes', true), 150, 280, 0);
+  const invSpecFit = isMultiInv ? Array.from({ length: numInversores }, (_, i) => {
+    const s = invSpecAt(i);
+    const prevBR = i > 0 ? miColBX(i - 1) + miColW : 0;
+    const minX = i === 0 ? miColBX(0) - 118 - 120 : prevBR + (numInversores <= 2 ? 178 : 45);
+    return specFit(s.fab, s.mod, tw('Marca: '), tw('Modelo: '), [
+      tw(`Potencia: ${s.pot} kW`),
+      tw(`Ent - V max: ${s.vccMax} Vcc`),
+      tw(`  - I max: ${s.iccMax} A`),
+      tw(`Saida - V: ${tensaoNom} Vca`),
+      tw(`  - I: ${s.corrOut} A`),
+      s.tag ? tw(String(s.tag), true) : 0,
+    ], tw('Ver datasheet'), miColBX(i) - 118, miColBX(i), minX);
+  }) : [];
+
   // Área visível acompanha o conteúdo: com colunas largas (3+ inversores) o desenho
   // começa antes de x=0 (dados do inversor 1, 118 à esquerda da caixa). 1-2: 0.
-  const VB_MINX = isMultiInv ? Math.min(0, miColBX(0) - 133) : 0;
+  const VB_MINX = isMultiInv ? Math.min(0, miColBX(0) - 133, Math.floor(invSpecFit[0].x) - 15) : 0;
   // VB_W acompanha de perto o conteudo realmente desenhado: a legenda (legendX+238)
   // ou, se for maior, a caixa ANTI-ILHAMENTO da ultima coluna no multi-inversor —
   // em vez do valor fixo antigo, bem mais largo que o desenho real.
@@ -851,15 +933,17 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
           <Line x1={467} y1={534} x2={467} y2={651} stroke="#000" strokeWidth={1} />
 
           {/* Left annotation — moved closer to inversor (x=150) */}
-          <Text x={150} y={557} fontSize={7.5} fill="#000"><Tspan style={{ fontFamily: 'Helvetica-Bold' }}>Marca: </Tspan>{singleInvSpec.fab}</Text>
-          <Text x={150} y={564} fontSize={7.5} fill="#000"><Tspan style={{ fontFamily: 'Helvetica-Bold' }}>Modelo: </Tspan>{singleInvSpec.mod}</Text>
-          <Text x={150} y={571} fontSize={7.5} fill="#000"><Tspan style={{ fontFamily: 'Helvetica-Bold' }}>Potencia: </Tspan>{singleInvSpec.pot} kW</Text>
-          <Text x={150} y={578} fontSize={7.5} fill="#000"><Tspan style={{ fontFamily: 'Helvetica-Bold' }}>Entrada - Tensao max: </Tspan>{singleInvSpec.vccMax} Vcc</Text>
-          <Text x={150} y={585} fontSize={7.5} fill="#000">  <Tspan style={{ fontFamily: 'Helvetica-Bold' }}>- Corrente max: </Tspan>{singleInvSpec.iccMax} A</Text>
-          <Text x={150} y={592} fontSize={7.5} fill="#000"><Tspan style={{ fontFamily: 'Helvetica-Bold' }}>Saida - Tensao: </Tspan>{tensaoNom} Vca</Text>
-          <Text x={150} y={599} fontSize={7.5} fill="#000">  <Tspan style={{ fontFamily: 'Helvetica-Bold' }}>- Corrente: </Tspan>{singleInvSpec.corrOut} A</Text>
-          <Text x={150} y={606} fontSize={7.5} fontFamily="Helvetica-Bold" fill="#000">Ver datasheet para mais detalhes</Text>
-          {singleInvSpec.tag ? <Text x={150} y={614} fontSize={7.5} fontFamily="Helvetica-Bold" fill="#000">{singleInvSpec.tag}</Text> : null}
+          <Text x={singleSpecFit.x} y={557} fontSize={singleSpecFit.fs} fill="#000"><Tspan style={{ fontFamily: 'Helvetica-Bold' }}>Marca: </Tspan>{singleSpecFit.fab[0]}</Text>
+          {singleSpecFit.fab.slice(1).map((t, j) => <Text key={`sfab-${j}`} x={singleSpecFit.x} y={557 + SPEC_LH * (j + 1)} fontSize={singleSpecFit.fs} fill="#000">{t}</Text>)}
+          <Text x={singleSpecFit.x} y={564 + singleSpecFit.off[1]} fontSize={singleSpecFit.fs} fill="#000"><Tspan style={{ fontFamily: 'Helvetica-Bold' }}>Modelo: </Tspan>{singleSpecFit.mod[0]}</Text>
+          {singleSpecFit.mod.slice(1).map((t, j) => <Text key={`smod-${j}`} x={singleSpecFit.x} y={564 + singleSpecFit.off[1] + SPEC_LH * (j + 1)} fontSize={singleSpecFit.fs} fill="#000">{t}</Text>)}
+          <Text x={singleSpecFit.x} y={571 + singleSpecFit.off[2]} fontSize={singleSpecFit.fs} fill="#000"><Tspan style={{ fontFamily: 'Helvetica-Bold' }}>Potencia: </Tspan>{singleInvSpec.pot} kW</Text>
+          <Text x={singleSpecFit.x} y={578 + singleSpecFit.off[2]} fontSize={singleSpecFit.fs} fill="#000"><Tspan style={{ fontFamily: 'Helvetica-Bold' }}>Entrada - Tensao max: </Tspan>{singleInvSpec.vccMax} Vcc</Text>
+          <Text x={singleSpecFit.x} y={585 + singleSpecFit.off[2]} fontSize={singleSpecFit.fs} fill="#000">  <Tspan style={{ fontFamily: 'Helvetica-Bold' }}>- Corrente max: </Tspan>{singleInvSpec.iccMax} A</Text>
+          <Text x={singleSpecFit.x} y={592 + singleSpecFit.off[2]} fontSize={singleSpecFit.fs} fill="#000"><Tspan style={{ fontFamily: 'Helvetica-Bold' }}>Saida - Tensao: </Tspan>{tensaoNom} Vca</Text>
+          <Text x={singleSpecFit.x} y={599 + singleSpecFit.off[2]} fontSize={singleSpecFit.fs} fill="#000">  <Tspan style={{ fontFamily: 'Helvetica-Bold' }}>- Corrente: </Tspan>{singleInvSpec.corrOut} A</Text>
+          <Text x={singleSpecFit.x} y={606 + singleSpecFit.off[2]} fontSize={singleSpecFit.fs} fontFamily="Helvetica-Bold" fill="#000">Ver datasheet para mais detalhes</Text>
+          {singleInvSpec.tag ? <Text x={singleSpecFit.x} y={614 + singleSpecFit.off[2]} fontSize={singleSpecFit.fs} fontFamily="Helvetica-Bold" fill="#000">{singleInvSpec.tag}</Text> : null}
 
           {/* Protection relay boxes — raised so column midpoint aligns with inversor horizontal (y=581) */}
           {[
@@ -1009,6 +1093,7 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
               const invDisj = physicalInvDisj[i] || { corrente: djCorr, tipo: d2Tipo };
               const invCabo = physicalInvCabo[i] || { secaoFase: caboCaFase, secaoNeutro: caboCaNeutro, secaoTerra: caboCaTerra };
               const invSpec = invSpecAt(i);
+              const sf = invSpecFit[i];
               const modSpec = modSpecAt(i);
               // Corrente das strings: Isc dos modulos desta coluna (mesmo valor de antes com um modelo so).
               const colCorrStr = multiModelMod ? modSpec.isc : corrStr;
@@ -1068,15 +1153,17 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
                   <Line key={`inv-dc2-${i}`} x1={cBR - 26} y1={564 + miInvShift} x2={cBR - 4} y2={564 + miInvShift} stroke="#000" strokeWidth={0.9} />
 
                   {/* Specs */}
-                  <Text key={`spec-t0-${i}`} x={cBX - 118} y={557 + miInvShift} fontSize={7.5} fill="#000">Marca: {invSpec.fab}</Text>
-                  <Text key={`spec-t1-${i}`} x={cBX - 118} y={564 + miInvShift} fontSize={7.5} fill="#000">Modelo: {invSpec.mod}</Text>
-                  <Text key={`spec-t2-${i}`} x={cBX - 118} y={571 + miInvShift} fontSize={7.5} fill="#000">Potencia: {invSpec.pot} kW</Text>
-                  <Text key={`spec-t3-${i}`} x={cBX - 118} y={578 + miInvShift} fontSize={7.5} fill="#000">Ent - V max: {invSpec.vccMax} Vcc</Text>
-                  <Text key={`spec-t4-${i}`} x={cBX - 118} y={585 + miInvShift} fontSize={7.5} fill="#000">  - I max: {invSpec.iccMax} A</Text>
-                  <Text key={`spec-t5-${i}`} x={cBX - 118} y={592 + miInvShift} fontSize={7.5} fill="#000">Saida - V: {tensaoNom} Vca</Text>
-                  <Text key={`spec-t6-${i}`} x={cBX - 118} y={599 + miInvShift} fontSize={7.5} fill="#000">  - I: {invSpec.corrOut} A</Text>
-                  <Text key={`spec-t7-${i}`} x={cBX - 118} y={606 + miInvShift} fontSize={7.5} fill="#000">Ver datasheet</Text>
-                  {invSpec.tag ? <Text key={`spec-t8-${i}`} x={cBX - 118} y={614 + miInvShift} fontSize={7.5} fontFamily="Helvetica-Bold" fill="#000">{invSpec.tag}</Text> : null}
+                  <Text key={`spec-t0-${i}`} x={sf.x} y={557 + miInvShift} fontSize={sf.fs} fill="#000">Marca: {sf.fab[0]}</Text>
+                  {sf.fab.slice(1).map((t, j) => <Text key={`spec-fab-${i}-${j}`} x={sf.x} y={557 + SPEC_LH * (j + 1) + miInvShift} fontSize={sf.fs} fill="#000">{t}</Text>)}
+                  <Text key={`spec-t1-${i}`} x={sf.x} y={564 + sf.off[1] + miInvShift} fontSize={sf.fs} fill="#000">Modelo: {sf.mod[0]}</Text>
+                  {sf.mod.slice(1).map((t, j) => <Text key={`spec-mod-${i}-${j}`} x={sf.x} y={564 + sf.off[1] + SPEC_LH * (j + 1) + miInvShift} fontSize={sf.fs} fill="#000">{t}</Text>)}
+                  <Text key={`spec-t2-${i}`} x={sf.x} y={571 + sf.off[2] + miInvShift} fontSize={sf.fs} fill="#000">Potencia: {invSpec.pot} kW</Text>
+                  <Text key={`spec-t3-${i}`} x={sf.x} y={578 + sf.off[2] + miInvShift} fontSize={sf.fs} fill="#000">Ent - V max: {invSpec.vccMax} Vcc</Text>
+                  <Text key={`spec-t4-${i}`} x={sf.x} y={585 + sf.off[2] + miInvShift} fontSize={sf.fs} fill="#000">  - I max: {invSpec.iccMax} A</Text>
+                  <Text key={`spec-t5-${i}`} x={sf.x} y={592 + sf.off[2] + miInvShift} fontSize={sf.fs} fill="#000">Saida - V: {tensaoNom} Vca</Text>
+                  <Text key={`spec-t6-${i}`} x={sf.x} y={599 + sf.off[2] + miInvShift} fontSize={sf.fs} fill="#000">  - I: {invSpec.corrOut} A</Text>
+                  <Text key={`spec-t7-${i}`} x={sf.x} y={606 + sf.off[2] + miInvShift} fontSize={sf.fs} fill="#000">Ver datasheet</Text>
+                  {invSpec.tag ? <Text key={`spec-t8-${i}`} x={sf.x} y={614 + sf.off[2] + miInvShift} fontSize={sf.fs} fontFamily="Helvetica-Bold" fill="#000">{invSpec.tag}</Text> : null}
 
                   {/* Relays — only last col when N>=3 */}
                   {(numInversores <= 2 || i === numInversores - 1) && (<>
@@ -1175,8 +1262,8 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
           {/* ═══ LEGENDA ═══ — fora do <G> que translada por YSHIFT (posicao fixa,
               nao depende de DPS/Ramal de Entrada), alinhada com a linha da Rede de
               Baixa Tensao (y=28), onde comeca o diagrama, a pedido do usuario. */}
-          <Rect x={legendX} y={28} width={legendW} height={215} fill="white" stroke="#000" strokeWidth={1} />
-          <Text x={legendX + legendW / 2} y={44} fontSize={10} fontFamily="Helvetica-Bold" textAnchor="middle" fill="#000">LEGENDA:</Text>
+          <Rect x={legendDrawX} y={legendY} width={legendW} height={LEGEND_H} fill="white" stroke="#000" strokeWidth={1} />
+          <Text x={legendDrawX + legendW / 2} y={legendY + 16} fontSize={10} fontFamily="Helvetica-Bold" textAnchor="middle" fill="#000">LEGENDA:</Text>
           {[
             'D1: Disjuntor de entrada ou geral da',
             '       unidade consumidora',
@@ -1193,7 +1280,7 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
             'NP: Numero de polos do disjuntor',
             'YYY A: Corrente nominal',
           ].map((ln, i) => (
-            <Text key={i} x={legendX + 8} y={58 + i * 13} fontSize={8.5} fill="#000">{ln}</Text>
+            <Text key={i} x={legendDrawX + 8} y={legendY + 30 + i * 13} fontSize={8.5} fill="#000">{ln}</Text>
           ))}
         </Svg>
 
