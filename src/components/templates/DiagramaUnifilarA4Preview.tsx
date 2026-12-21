@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { FileDown, Loader2 } from 'lucide-react';
-import { getTotalKwp, getTotalModulosQtd, getAllModulos, getAllInversores, parseStringsModulos } from '@/lib/utils/equipmentParser';
+import { getTotalKwp, getTotalModulosQtd, getAllModulos, getAllInversores, parseStringsModulos, getPhysicalInversores, getUnitModulos, getStatusTag, joinDistinct, type ModuloItem } from '@/lib/utils/equipmentParser';
 
 // ── Placa de Advertência (CPFL) — texto normativo fixo ──────────────────────
 const PLACA_ADVERTENCIA_CPFL_LINES = [
@@ -135,8 +135,19 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasPlacaInterna, distribuidora]);
 
-  const numInversores = (pd.setup_mais_de_um_inversor === 'sim' && pd.setup_tipo_inversor !== 'microinversor')
+  // Ampliação/modelos diferentes: inversores_* e modulos_* guardam só o 1º item da
+  // lista, então com mais de um modelo os dados de cada coluna vêm da lista. Com um
+  // modelo só, tudo continua saindo dos campos de sempre.
+  const physicalInvs = getPhysicalInversores(pd);
+  const multiModelInv = getAllInversores(pd).length > 1;
+  const multiModelMod = getAllModulos(pd).length > 1;
+  const isMicroinversor = pd.setup_tipo_inversor === 'microinversor';
+  const setupNumInversores = (pd.setup_mais_de_um_inversor === 'sim' && !isMicroinversor)
     ? (parseInt(String(pd.setup_total_inversores || '2')) || 2) : 1;
+  // Com modelos diferentes cadastrados, cada inversor físico ganha sua coluna mesmo
+  // que o Setup diga um só (senão o existente ou o novo some do diagrama).
+  const numInversores = multiModelInv && !isMicroinversor
+    ? Math.max(setupNumInversores, physicalInvs.length) : setupNumInversores;
   const isMultiInv = numInversores > 1;
   const isSaidaAgrupada = isMultiInv && fv(pd.setup_configuracao_saidas) === 'agrupadas';
   const MI_GAP = numInversores >= 4 ? 187 : (numInversores >= 3 ? 156 : 312);
@@ -330,11 +341,18 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
           return acc + (wp * st.quantidade) / 1000;
         }, 0);
 
+        // Com modelos diferentes, cada string usa a Vmp do próprio módulo.
+        const stringVpmp = (st: { modulo_idx: number }) => {
+          if (!multiModelMod) return vpmp;
+          const mod = modulosListFull[st.modulo_idx ?? (cfg!.modulo_idx ?? 0)];
+          return (mod && parseFloat(String(mod.vpmp || '0').replace(',', '.'))) || vpmp;
+        };
+        const hasVpmp = strings.every(st => stringVpmp(st) > 0);
         let tensaoLabel = 'Tensão de operação das strings';
-        let tensaoStr = vpmp > 0 && unitModQty > 0 ? fn(vpmp * unitQtys[0]) : fv(pd.inversores_tensao);
-        if (vpmp > 0) {
+        let tensaoStr = hasVpmp && unitModQty > 0 ? fn(stringVpmp(strings[0]) * unitQtys[0]) : fv(pd.inversores_tensao);
+        if (hasVpmp) {
           tensaoLabel = `Tensão de operação das Strings ${unitStrLabel}`;
-          const tensoes = unitQtys.map(q => vpmp * q);
+          const tensoes = strings.map(st => stringVpmp(st) * st.quantidade);
           const allSameT = tensoes.every(t => Math.abs(t - tensoes[0]) < 0.01);
           tensaoStr = allSameT ? fn(tensoes[0]) : tensoes.map((t, idx) => `S${idx + 1}: ${fn(t)}`).join(' / ');
         }
@@ -347,6 +365,58 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
       }
     }
     return result;
+  })();
+
+  // Dados exibidos por coluna (inversor i). Um modelo só: valores de sempre.
+  const invSpecAt = (i: number) => {
+    const p = multiModelInv ? physicalInvs[i] : undefined;
+    if (!p) return { fab: invFab, mod: invMod, pot: invPot, vccMax: invVccMax, iccMax: invIccMax, corrOut: invCorrOut, tag: '' };
+    const v = p.inv;
+    return {
+      fab: v.fabricante ? String(v.fabricante).toUpperCase() : '___',
+      mod: fv(v.modelo),
+      pot: fn(v.potencia),
+      vccMax: fv(v.vcc_max, '600'),
+      iccMax: fv(v.icc_max, '24'),
+      corrOut: fv(v.corrente_nominal),
+      tag: getStatusTag([v]),
+    };
+  };
+  const modSpecFrom = (mods: ModuloItem[]) => ({
+    fab: fv(joinDistinct(mods.map(m => m.fabricante))),
+    mod: fv(joinDistinct(mods.map(m => m.modelo))),
+    pot: fv(joinDistinct(mods.map(m => m.potencia_wp))),
+    vpmp: fv(joinDistinct(mods.map(m => m.vpmp))),
+    isc: fv(joinDistinct(mods.map(m => m.isc))),
+    tag: getStatusTag(mods),
+  });
+  const legacyModSpec = {
+    fab: fv(pd.modulos_fabricante), mod: fv(pd.modulos_modelo), pot: fv(pd.modulos_potencia_wp),
+    vpmp: fv(pd.modulos_vpmp), isc: fv(pd.modulos_isc), tag: '',
+  };
+  // Módulos da coluna i: os das strings daquele inversor; sem strings configuradas,
+  // todos os modelos cadastrados (melhor do que mostrar só o primeiro).
+  const modSpecAt = (i: number) => {
+    if (!multiModelMod) return legacyModSpec;
+    const p = physicalInvs[i];
+    const mods = p ? getUnitModulos(p.inv, p.unit, modulosListFull) : [];
+    return modSpecFrom(mods.length > 0 ? mods : modulosListFull);
+  };
+  // Inversor único com módulos diferentes: quantidade/tensão vêm das strings da
+  // unidade (os campos modulos_* globais só têm as strings do 1º modelo).
+  const singleUnitModulos = multiModelMod && physicalInvs.length === 1 ? physicalInvModulos[0] : null;
+  const singleModSpec = !multiModelMod ? legacyModSpec
+    : physicalInvs.length === 1 ? modSpecAt(0) : modSpecFrom(modulosListFull);
+  const singleModCorr = multiModelMod ? singleModSpec.isc : corrStr;
+  // Coluna única com modelos diferentes (só ocorre com microinversores): todos juntos.
+  const singleInvSpec = !multiModelInv ? invSpecAt(0) : (() => {
+    const specs = physicalInvs.map((_, i) => invSpecAt(i));
+    const j = (k: keyof ReturnType<typeof invSpecAt>, fb = '___') =>
+      fv(joinDistinct(specs.map(s => (s[k] === '___' ? '' : s[k]))), fb);
+    return {
+      fab: j('fab'), mod: j('mod'), pot: j('pot'), vccMax: j('vccMax', '600'), iccMax: j('iccMax', '24'),
+      corrOut: j('corrOut'), tag: getStatusTag(physicalInvs.map(p => p.inv)),
+    };
   })();
 
   const caboQuadroCA = fv(pd.cabo_quadro_ca_secao_mm2, caboCA);
@@ -888,14 +958,15 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
           <line x1="467" y1="534" x2="467" y2="651" stroke="#000" strokeWidth="1" />
 
           {/* Left annotation — moved closer to inversor (x=150) */}
-          <text x="150" y="557" fontSize="7.5"><tspan fontWeight="bold">Marca: </tspan>{invFab}</text>
-          <text x="150" y="564" fontSize="7.5"><tspan fontWeight="bold">Modelo: </tspan>{invMod}</text>
-          <text x="150" y="571" fontSize="7.5"><tspan fontWeight="bold">Potência: </tspan>{invPot} kW</text>
-          <text x="150" y="578" fontSize="7.5"><tspan fontWeight="bold">Entrada - Tensão max: </tspan>{invVccMax} Vcc</text>
-          <text x="150" y="585" fontSize="7.5">  <tspan fontWeight="bold">- Corrente max: </tspan>{invIccMax} A</text>
+          <text x="150" y="557" fontSize="7.5"><tspan fontWeight="bold">Marca: </tspan>{singleInvSpec.fab}</text>
+          <text x="150" y="564" fontSize="7.5"><tspan fontWeight="bold">Modelo: </tspan>{singleInvSpec.mod}</text>
+          <text x="150" y="571" fontSize="7.5"><tspan fontWeight="bold">Potência: </tspan>{singleInvSpec.pot} kW</text>
+          <text x="150" y="578" fontSize="7.5"><tspan fontWeight="bold">Entrada - Tensão max: </tspan>{singleInvSpec.vccMax} Vcc</text>
+          <text x="150" y="585" fontSize="7.5">  <tspan fontWeight="bold">- Corrente max: </tspan>{singleInvSpec.iccMax} A</text>
           <text x="150" y="592" fontSize="7.5"><tspan fontWeight="bold">Saída - Tensão: </tspan>{tensaoNom} Vca</text>
-          <text x="150" y="599" fontSize="7.5">  <tspan fontWeight="bold">- Corrente: </tspan>{invCorrOut} A</text>
+          <text x="150" y="599" fontSize="7.5">  <tspan fontWeight="bold">- Corrente: </tspan>{singleInvSpec.corrOut} A</text>
           <text x="150" y="606" fontSize="7.5" fontStyle="italic" fontWeight="bold">Ver datasheet para mais detalhes</text>
+          {singleInvSpec.tag && <text x="150" y="614" fontSize="7.5" fontWeight="bold">{singleInvSpec.tag}</text>}
 
           {/* Protection relay boxes — raised so column midpoint aligns with inversor horizontal (y=581) */}
           {([
@@ -1002,16 +1073,16 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
 
           {/* Module annotation (right of G) */}
           <line x1={CX + 35} y1="971" x2={CX + 52} y2="971" stroke="#000" strokeWidth="0.6" strokeDasharray="3,2" />
-          <text x={CX + 55} y="938" fontSize="7.5" fontWeight="bold">Módulos Fotovoltaicos:</text>
-          <text x={CX + 55} y="948" fontSize="7.5">Marca: {fv(pd.modulos_fabricante)}</text>
-          <text x={CX + 55} y="957" fontSize="7.5">Modelo: {fv(pd.modulos_modelo)}</text>
-          <text x={CX + 55} y="966" fontSize="7.5">Potência do módulo: {fv(pd.modulos_potencia_wp)} W</text>
-          <text x={CX + 55} y="975" fontSize="7.5">Tensão do módulo: {fv(pd.modulos_vpmp)} V</text>
-          <text x={CX + 55} y="984" fontSize="7.5">Corrente de saída do módulo: {fv(pd.modulos_isc)} A</text>
-          <text x={CX + 55} y="993" fontSize="7.5">Quantidade: {qtdDescr}</text>
-          <text x={CX + 55} y="1002" fontSize="7.5">Potência total: {potKwp} kWp</text>
-          <text x={CX + 55} y="1011" fontSize="7.5">{tensaoLabel}: {tensaoStr} V</text>
-          <text x={CX + 55} y="1020" fontSize="7.5">{corrLabel}: {corrStr} A</text>
+          <text x={CX + 55} y="938" fontSize="7.5" fontWeight="bold">{`Módulos Fotovoltaicos${singleModSpec.tag ? ' ' + singleModSpec.tag : ''}:`}</text>
+          <text x={CX + 55} y="948" fontSize="7.5">Marca: {singleModSpec.fab}</text>
+          <text x={CX + 55} y="957" fontSize="7.5">Modelo: {singleModSpec.mod}</text>
+          <text x={CX + 55} y="966" fontSize="7.5">Potência do módulo: {singleModSpec.pot} W</text>
+          <text x={CX + 55} y="975" fontSize="7.5">Tensão do módulo: {singleModSpec.vpmp} V</text>
+          <text x={CX + 55} y="984" fontSize="7.5">Corrente de saída do módulo: {singleModSpec.isc} A</text>
+          <text x={CX + 55} y="993" fontSize="7.5">Quantidade: {singleUnitModulos?.qtdDescr ?? qtdDescr}</text>
+          <text x={CX + 55} y="1002" fontSize="7.5">Potência total: {singleUnitModulos?.kwpStr ?? potKwp} kWp</text>
+          <text x={CX + 55} y="1011" fontSize="7.5">{singleUnitModulos?.tensaoLabel ?? tensaoLabel}: {singleUnitModulos?.tensaoStr ?? tensaoStr} V</text>
+          <text x={CX + 55} y="1020" fontSize="7.5">{singleUnitModulos?.corrLabel ?? corrLabel}: {singleModCorr} A</text>
           </g>
           </>)}
 
@@ -1064,7 +1135,11 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
               const cBR = cBX + miColW;
               const dpsX = cCX - 50;
               const invDisj = physicalInvDisj[i] || { corrente: djCorr, tipo: d2Tipo };
-              const invCabo = physicalInvCabo[i] || { secao: caboCA };
+              const invCabo = physicalInvCabo[i] || { secaoFase: caboCaFase, secaoNeutro: caboCaNeutro, secaoTerra: caboCaTerra };
+              const invSpec = invSpecAt(i);
+              const modSpec = modSpecAt(i);
+              // Corrente das strings: Isc dos módulos desta coluna (mesmo valor de antes com um modelo só).
+              const colCorrStr = multiModelMod ? modSpec.isc : corrStr;
               return (
                 <g key={`inv-col-${i}`}>
                   {/* ─── Independentes: QD CA individual por inversor ─── */}
@@ -1124,14 +1199,15 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
                   <line x1={cBR - 26} y1={564 + miInvShift} x2={cBR - 4} y2={564 + miInvShift} stroke="#000" strokeWidth="0.9" />
 
                   {/* Specs (left of inversor box) */}
-                  <text x={cBX - 118} y={557 + miInvShift} fontSize="7.5">Marca: {invFab}</text>
-                  <text x={cBX - 118} y={564 + miInvShift} fontSize="7.5">Modelo: {invMod}</text>
-                  <text x={cBX - 118} y={571 + miInvShift} fontSize="7.5">Potência: {invPot} kW</text>
-                  <text x={cBX - 118} y={578 + miInvShift} fontSize="7.5">Entrada - Tensão max: {invVccMax} Vcc</text>
-                  <text x={cBX - 118} y={585 + miInvShift} fontSize="7.5">  - Corrente max: {invIccMax} A</text>
+                  <text x={cBX - 118} y={557 + miInvShift} fontSize="7.5">Marca: {invSpec.fab}</text>
+                  <text x={cBX - 118} y={564 + miInvShift} fontSize="7.5">Modelo: {invSpec.mod}</text>
+                  <text x={cBX - 118} y={571 + miInvShift} fontSize="7.5">Potência: {invSpec.pot} kW</text>
+                  <text x={cBX - 118} y={578 + miInvShift} fontSize="7.5">Entrada - Tensão max: {invSpec.vccMax} Vcc</text>
+                  <text x={cBX - 118} y={585 + miInvShift} fontSize="7.5">  - Corrente max: {invSpec.iccMax} A</text>
                   <text x={cBX - 118} y={592 + miInvShift} fontSize="7.5">Saída - Tensão: {tensaoNom} Vca</text>
-                  <text x={cBX - 118} y={599 + miInvShift} fontSize="7.5">  - Corrente: {invCorrOut} A</text>
+                  <text x={cBX - 118} y={599 + miInvShift} fontSize="7.5">  - Corrente: {invSpec.corrOut} A</text>
                   <text x={cBX - 118} y={606 + miInvShift} fontSize="7.5" fontStyle="italic">Ver datasheet para mais detalhes</text>
+                  {invSpec.tag && <text x={cBX - 118} y={614 + miInvShift} fontSize="7.5" fontWeight="bold">{invSpec.tag}</text>}
 
                   {/* Protection relays — only last col when N>=3 */}
                   {(numInversores <= 2 || i === numInversores - 1) && (<>
@@ -1215,16 +1291,16 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
                   {(
                     <>
                       <line x1={cCX + 32} y1={971 + miQccShift} x2={cCX + 52} y2={971 + miQccShift} stroke="#000" strokeWidth="0.6" strokeDasharray="3,2" />
-                      <text x={cCX + 55} y={938 + miQccShift} fontSize="7.5" fontWeight="bold">Módulos Fotovoltaicos:</text>
-                      <text x={cCX + 55} y={948 + miQccShift} fontSize="7.5">Marca: {fv(pd.modulos_fabricante)}</text>
-                      <text x={cCX + 55} y={957 + miQccShift} fontSize="7.5">Modelo: {fv(pd.modulos_modelo)}</text>
-                      <text x={cCX + 55} y={966 + miQccShift} fontSize="7.5">Potência do módulo: {fv(pd.modulos_potencia_wp)} W</text>
-                      <text x={cCX + 55} y={975 + miQccShift} fontSize="7.5">Tensão do módulo: {fv(pd.modulos_vpmp)} V</text>
-                      <text x={cCX + 55} y={984 + miQccShift} fontSize="7.5">Corrente de saída do módulo: {fv(pd.modulos_isc)} A</text>
+                      <text x={cCX + 55} y={938 + miQccShift} fontSize="7.5" fontWeight="bold">{`Módulos Fotovoltaicos${modSpec.tag ? ' ' + modSpec.tag : ''}:`}</text>
+                      <text x={cCX + 55} y={948 + miQccShift} fontSize="7.5">Marca: {modSpec.fab}</text>
+                      <text x={cCX + 55} y={957 + miQccShift} fontSize="7.5">Modelo: {modSpec.mod}</text>
+                      <text x={cCX + 55} y={966 + miQccShift} fontSize="7.5">Potência do módulo: {modSpec.pot} W</text>
+                      <text x={cCX + 55} y={975 + miQccShift} fontSize="7.5">Tensão do módulo: {modSpec.vpmp} V</text>
+                      <text x={cCX + 55} y={984 + miQccShift} fontSize="7.5">Corrente de saída do módulo: {modSpec.isc} A</text>
                       <text x={cCX + 55} y={993 + miQccShift} fontSize="7.5">Quantidade: {physicalInvModulos[i]?.qtdDescr ?? qtdDescr}</text>
                       <text x={cCX + 55} y={1002 + miQccShift} fontSize="7.5">Potência total: {physicalInvModulos[i]?.kwpStr ?? potKwp} kWp</text>
                       <text x={cCX + 55} y={1011 + miQccShift} fontSize="7.5">{physicalInvModulos[i]?.tensaoLabel ?? tensaoLabel}: {physicalInvModulos[i]?.tensaoStr ?? tensaoStr} V</text>
-                      <text x={cCX + 55} y={1020 + miQccShift} fontSize="7.5">{physicalInvModulos[i]?.corrLabel ?? corrLabel}: {corrStr} A</text>
+                      <text x={cCX + 55} y={1020 + miQccShift} fontSize="7.5">{physicalInvModulos[i]?.corrLabel ?? corrLabel}: {colCorrStr} A</text>
                     </>
                   )}
                 </g>

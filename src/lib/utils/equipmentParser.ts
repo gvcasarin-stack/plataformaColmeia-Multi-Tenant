@@ -312,6 +312,41 @@ export function getStatusTag(items: Array<{ status?: string }>): string {
   return set.has('existente') ? '(EXISTENTE)' : '(NOVO)';
 }
 
+// Junta os valores de um campo de vários equipamentos: iguais aparecem uma vez,
+// diferentes separados por " / " (ex.: "SAJ / GROWATT"). '' quando nenhum tem valor.
+export function joinDistinct(values: Array<string | number | undefined | null>): string {
+  const seen: string[] = [];
+  for (const v of values) {
+    const s = v === undefined || v === null ? '' : String(v).trim();
+    if (s && !seen.some(x => x.toUpperCase() === s.toUpperCase())) seen.push(s);
+  }
+  return seen.join(' / ');
+}
+
+// Inversores por unidade física (um item com quantidade 2 vira 2 entradas), na mesma
+// ordem em que os diagramas numeram INVERSOR 1, 2, ... e leem units_config[u].
+export function getPhysicalInversores(pd: Record<string, any> | undefined): Array<{ inv: InversorItem; unit: number }> {
+  const result: Array<{ inv: InversorItem; unit: number }> = [];
+  for (const inv of getAllInversores(pd)) {
+    const qty = parseInt(String(inv.quantidade || '1')) || 1;
+    for (let u = 0; u < qty; u++) result.push({ inv, unit: u });
+  }
+  return result;
+}
+
+// Módulos usados nas strings de uma unidade de inversor, sem repetir modelo.
+// Vazio quando a unidade não tem strings configuradas (projetos antigos).
+export function getUnitModulos(inv: InversorItem, unit: number, modulosList: ModuloItem[]): ModuloItem[] {
+  const cfg = inv.units_config?.[unit];
+  if (!cfg?.strings_modulos) return [];
+  const idxs: number[] = [];
+  for (const st of parseStringsModulos(cfg.strings_modulos, cfg.modulo_idx ?? 0)) {
+    const idx = st.modulo_idx ?? cfg.modulo_idx ?? 0;
+    if (st.quantidade > 0 && modulosList[idx] && !idxs.includes(idx)) idxs.push(idx);
+  }
+  return idxs.map(i => modulosList[i]);
+}
+
 // Retorna todos os itens da Relação de Carga do projeto (Energisa)
 export function getAllCargas(pd: Record<string, any> | undefined): CargaItem[] {
   if (!pd) return [];

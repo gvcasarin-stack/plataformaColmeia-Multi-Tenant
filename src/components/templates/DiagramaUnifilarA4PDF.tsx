@@ -14,7 +14,7 @@ import {
   Image,
   View,
 } from '@react-pdf/renderer';
-import { getTotalKwp, getTotalModulosQtd, getAllModulos, getAllInversores, parseStringsModulos } from '@/lib/utils/equipmentParser';
+import { getTotalKwp, getTotalModulosQtd, getAllModulos, getAllInversores, parseStringsModulos, getPhysicalInversores, getUnitModulos, getStatusTag, joinDistinct, type ModuloItem } from '@/lib/utils/equipmentParser';
 
 interface DiagramaUnifilarA4PDFProps {
   projectData?: Record<string, any>;
@@ -127,6 +127,13 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
   const hasPlacaInterna = isCPFL || isEquatorial || isEnergisa;
   // Placa interna 30% maior para Equatorial/Energisa (CPFL mantém o tamanho original)
   const placaInternaSize = (isEquatorial || isEnergisa) ? 1.3 : 1;
+
+  // Ampliacao/modelos diferentes: inversores_* e modulos_* guardam so o 1o item da
+  // lista, entao com mais de um modelo os dados de cada coluna vem da lista. Com um
+  // modelo so, tudo continua saindo dos campos de sempre.
+  const physicalInvs = getPhysicalInversores(pd);
+  const multiModelInv = getAllInversores(pd).length > 1;
+  const multiModelMod = getAllModulos(pd).length > 1;
 
   const modQtd    = getTotalModulosQtd(pd);
   const potTotal  = getTotalKwp(pd);
@@ -309,11 +316,18 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
           return acc + (wp * st.quantidade) / 1000;
         }, 0);
 
+        // Com modelos diferentes, cada string usa a Vmp do proprio modulo.
+        const stringVpmp = (st: { modulo_idx: number }) => {
+          if (!multiModelMod) return vpmp;
+          const mod = modulosListFull[st.modulo_idx ?? (cfg!.modulo_idx ?? 0)];
+          return (mod && parseFloat(String(mod.vpmp || '0').replace(',', '.'))) || vpmp;
+        };
+        const hasVpmp = strings.every(st => stringVpmp(st) > 0);
         let tensaoLabel = 'Tensao de operacao das strings';
-        let tensaoStr = vpmp > 0 && unitModQty > 0 ? fn(vpmp * unitQtys[0]) : fv(pd.inversores_tensao);
-        if (vpmp > 0) {
+        let tensaoStr = hasVpmp && unitModQty > 0 ? fn(stringVpmp(strings[0]) * unitQtys[0]) : fv(pd.inversores_tensao);
+        if (hasVpmp) {
           tensaoLabel = `Tensao de operacao das Strings ${unitStrLabel}`;
-          const tensoes = unitQtys.map(q => vpmp * q);
+          const tensoes = strings.map(st => stringVpmp(st) * st.quantidade);
           const allSameT = tensoes.every(t => Math.abs(t - tensoes[0]) < 0.01);
           tensaoStr = allSameT ? fn(tensoes[0]) : tensoes.map((t, idx) => `S${idx + 1}: ${fn(t)}`).join(' / ');
         }
@@ -326,6 +340,58 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
       }
     }
     return result;
+  })();
+
+  // Dados exibidos por coluna (inversor i). Um modelo so: valores de sempre.
+  const invSpecAt = (i: number) => {
+    const p = multiModelInv ? physicalInvs[i] : undefined;
+    if (!p) return { fab: invFab, mod: invMod, pot: invPot, vccMax: invVccMax, iccMax: invIccMax, corrOut: invCorrOut, tag: '' };
+    const v = p.inv;
+    return {
+      fab: v.fabricante ? String(v.fabricante).toUpperCase() : '___',
+      mod: fv(v.modelo),
+      pot: fn(v.potencia),
+      vccMax: fv(v.vcc_max, '600'),
+      iccMax: fv(v.icc_max, '24'),
+      corrOut: fv(v.corrente_nominal),
+      tag: getStatusTag([v]),
+    };
+  };
+  const modSpecFrom = (mods: ModuloItem[]) => ({
+    fab: fv(joinDistinct(mods.map(m => m.fabricante))),
+    mod: fv(joinDistinct(mods.map(m => m.modelo))),
+    pot: fv(joinDistinct(mods.map(m => m.potencia_wp))),
+    vpmp: fv(joinDistinct(mods.map(m => m.vpmp))),
+    isc: fv(joinDistinct(mods.map(m => m.isc))),
+    tag: getStatusTag(mods),
+  });
+  const legacyModSpec = {
+    fab: fv(pd.modulos_fabricante), mod: fv(pd.modulos_modelo), pot: fv(pd.modulos_potencia_wp),
+    vpmp: fv(pd.modulos_vpmp), isc: fv(pd.modulos_isc), tag: '',
+  };
+  // Modulos da coluna i: os das strings daquele inversor; sem strings configuradas,
+  // todos os modelos cadastrados (melhor do que mostrar so o primeiro).
+  const modSpecAt = (i: number) => {
+    if (!multiModelMod) return legacyModSpec;
+    const p = physicalInvs[i];
+    const mods = p ? getUnitModulos(p.inv, p.unit, modulosListFull) : [];
+    return modSpecFrom(mods.length > 0 ? mods : modulosListFull);
+  };
+  // Inversor unico com modulos diferentes: quantidade/tensao vem das strings da
+  // unidade (os campos modulos_* globais so tem as strings do 1o modelo).
+  const singleUnitModulos = multiModelMod && physicalInvs.length === 1 ? physicalInvModulos[0] : null;
+  const singleModSpec = !multiModelMod ? legacyModSpec
+    : physicalInvs.length === 1 ? modSpecAt(0) : modSpecFrom(modulosListFull);
+  const singleModCorr = multiModelMod ? singleModSpec.isc : corrStr;
+  // Coluna unica com modelos diferentes (so ocorre com microinversores): todos juntos.
+  const singleInvSpec = !multiModelInv ? invSpecAt(0) : (() => {
+    const specs = physicalInvs.map((_, i) => invSpecAt(i));
+    const j = (k: keyof ReturnType<typeof invSpecAt>, fb = '___') =>
+      fv(joinDistinct(specs.map(s => (s[k] === '___' ? '' : s[k]))), fb);
+    return {
+      fab: j('fab'), mod: j('mod'), pot: j('pot'), vccMax: j('vccMax', '600'), iccMax: j('iccMax', '24'),
+      corrOut: j('corrOut'), tag: getStatusTag(physicalInvs.map(p => p.inv)),
+    };
   })();
 
   const caboQuadroCA = fv(pd.cabo_quadro_ca_secao_mm2, caboCA);
@@ -344,8 +410,13 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
   const BW = 240;
   const BR = BX + BW;
 
-  const numInversores = (pd.setup_mais_de_um_inversor === 'sim' && pd.setup_tipo_inversor !== 'microinversor')
+  const isMicroinversor = pd.setup_tipo_inversor === 'microinversor';
+  const setupNumInversores = (pd.setup_mais_de_um_inversor === 'sim' && !isMicroinversor)
     ? (parseInt(String(pd.setup_total_inversores || '2')) || 2) : 1;
+  // Com modelos diferentes cadastrados, cada inversor fisico ganha sua coluna mesmo
+  // que o Setup diga um so (senao o existente ou o novo some do diagrama).
+  const numInversores = multiModelInv && !isMicroinversor
+    ? Math.max(setupNumInversores, physicalInvs.length) : setupNumInversores;
   const isMultiInv = numInversores > 1;
   const MI_GAP = numInversores >= 4 ? 187 : (numInversores >= 3 ? 156 : 312);
   const MI_MAX_COL_W = 130;
@@ -753,14 +824,15 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
           <Line x1={467} y1={534} x2={467} y2={651} stroke="#000" strokeWidth={1} />
 
           {/* Left annotation — moved closer to inversor (x=150) */}
-          <Text x={150} y={557} fontSize={7.5} fill="#000"><Tspan style={{ fontFamily: 'Helvetica-Bold' }}>Marca: </Tspan>{invFab}</Text>
-          <Text x={150} y={564} fontSize={7.5} fill="#000"><Tspan style={{ fontFamily: 'Helvetica-Bold' }}>Modelo: </Tspan>{invMod}</Text>
-          <Text x={150} y={571} fontSize={7.5} fill="#000"><Tspan style={{ fontFamily: 'Helvetica-Bold' }}>Potencia: </Tspan>{invPot} kW</Text>
-          <Text x={150} y={578} fontSize={7.5} fill="#000"><Tspan style={{ fontFamily: 'Helvetica-Bold' }}>Entrada - Tensao max: </Tspan>{invVccMax} Vcc</Text>
-          <Text x={150} y={585} fontSize={7.5} fill="#000">  <Tspan style={{ fontFamily: 'Helvetica-Bold' }}>- Corrente max: </Tspan>{invIccMax} A</Text>
+          <Text x={150} y={557} fontSize={7.5} fill="#000"><Tspan style={{ fontFamily: 'Helvetica-Bold' }}>Marca: </Tspan>{singleInvSpec.fab}</Text>
+          <Text x={150} y={564} fontSize={7.5} fill="#000"><Tspan style={{ fontFamily: 'Helvetica-Bold' }}>Modelo: </Tspan>{singleInvSpec.mod}</Text>
+          <Text x={150} y={571} fontSize={7.5} fill="#000"><Tspan style={{ fontFamily: 'Helvetica-Bold' }}>Potencia: </Tspan>{singleInvSpec.pot} kW</Text>
+          <Text x={150} y={578} fontSize={7.5} fill="#000"><Tspan style={{ fontFamily: 'Helvetica-Bold' }}>Entrada - Tensao max: </Tspan>{singleInvSpec.vccMax} Vcc</Text>
+          <Text x={150} y={585} fontSize={7.5} fill="#000">  <Tspan style={{ fontFamily: 'Helvetica-Bold' }}>- Corrente max: </Tspan>{singleInvSpec.iccMax} A</Text>
           <Text x={150} y={592} fontSize={7.5} fill="#000"><Tspan style={{ fontFamily: 'Helvetica-Bold' }}>Saida - Tensao: </Tspan>{tensaoNom} Vca</Text>
-          <Text x={150} y={599} fontSize={7.5} fill="#000">  <Tspan style={{ fontFamily: 'Helvetica-Bold' }}>- Corrente: </Tspan>{invCorrOut} A</Text>
+          <Text x={150} y={599} fontSize={7.5} fill="#000">  <Tspan style={{ fontFamily: 'Helvetica-Bold' }}>- Corrente: </Tspan>{singleInvSpec.corrOut} A</Text>
           <Text x={150} y={606} fontSize={7.5} fontFamily="Helvetica-Bold" fill="#000">Ver datasheet para mais detalhes</Text>
+          {singleInvSpec.tag ? <Text x={150} y={614} fontSize={7.5} fontFamily="Helvetica-Bold" fill="#000">{singleInvSpec.tag}</Text> : null}
 
           {/* Protection relay boxes — raised so column midpoint aligns with inversor horizontal (y=581) */}
           {[
@@ -853,16 +925,16 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
           <PDFTerra x={CX} y={1020} />
 
           <Line x1={CX + 35} y1={971} x2={CX + 52} y2={971} stroke="#000" strokeWidth={0.6} />
-          <Text x={CX + 55} y={938} fontSize={7.5} fontFamily="Helvetica-Bold" fill="#000">Modulos Fotovoltaicos:</Text>
-          <Text x={CX + 55} y={948} fontSize={7.5} fill="#000">Marca: {fv(pd.modulos_fabricante)}</Text>
-          <Text x={CX + 55} y={957} fontSize={7.5} fill="#000">Modelo: {fv(pd.modulos_modelo)}</Text>
-          <Text x={CX + 55} y={966} fontSize={7.5} fill="#000">Potencia do modulo: {fv(pd.modulos_potencia_wp)} W</Text>
-          <Text x={CX + 55} y={975} fontSize={7.5} fill="#000">Tensao do modulo: {fv(pd.modulos_vpmp)} V</Text>
-          <Text x={CX + 55} y={984} fontSize={7.5} fill="#000">Corrente de saida do modulo: {fv(pd.modulos_isc)} A</Text>
-          <Text x={CX + 55} y={993} fontSize={7.5} fill="#000">Quantidade: {qtdDescr}</Text>
-          <Text x={CX + 55} y={1002} fontSize={7.5} fill="#000">Potencia total: {potKwp} kWp</Text>
-          <Text x={CX + 55} y={1011} fontSize={7.5} fill="#000">{tensaoLabel}: {tensaoStr} V</Text>
-          <Text x={CX + 55} y={1020} fontSize={7.5} fill="#000">{corrLabel}: {corrStr} A</Text>
+          <Text x={CX + 55} y={938} fontSize={7.5} fontFamily="Helvetica-Bold" fill="#000">{`Modulos Fotovoltaicos${singleModSpec.tag ? ' ' + singleModSpec.tag : ''}:`}</Text>
+          <Text x={CX + 55} y={948} fontSize={7.5} fill="#000">Marca: {singleModSpec.fab}</Text>
+          <Text x={CX + 55} y={957} fontSize={7.5} fill="#000">Modelo: {singleModSpec.mod}</Text>
+          <Text x={CX + 55} y={966} fontSize={7.5} fill="#000">Potencia do modulo: {singleModSpec.pot} W</Text>
+          <Text x={CX + 55} y={975} fontSize={7.5} fill="#000">Tensao do modulo: {singleModSpec.vpmp} V</Text>
+          <Text x={CX + 55} y={984} fontSize={7.5} fill="#000">Corrente de saida do modulo: {singleModSpec.isc} A</Text>
+          <Text x={CX + 55} y={993} fontSize={7.5} fill="#000">Quantidade: {singleUnitModulos?.qtdDescr ?? qtdDescr}</Text>
+          <Text x={CX + 55} y={1002} fontSize={7.5} fill="#000">Potencia total: {singleUnitModulos?.kwpStr ?? potKwp} kWp</Text>
+          <Text x={CX + 55} y={1011} fontSize={7.5} fill="#000">{singleUnitModulos?.tensaoLabel ?? tensaoLabel}: {singleUnitModulos?.tensaoStr ?? tensaoStr} V</Text>
+          <Text x={CX + 55} y={1020} fontSize={7.5} fill="#000">{singleUnitModulos?.corrLabel ?? corrLabel}: {singleModCorr} A</Text>
           </G>
           </>)}
 
@@ -909,6 +981,10 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
               const dpsX = cCX - 50;
               const invDisj = physicalInvDisj[i] || { corrente: djCorr, tipo: d2Tipo };
               const invCabo = physicalInvCabo[i] || { secaoFase: caboCaFase, secaoNeutro: caboCaNeutro, secaoTerra: caboCaTerra };
+              const invSpec = invSpecAt(i);
+              const modSpec = modSpecAt(i);
+              // Corrente das strings: Isc dos modulos desta coluna (mesmo valor de antes com um modelo so).
+              const colCorrStr = multiModelMod ? modSpec.isc : corrStr;
               return (
                 <>
                   {/* Independente: QD CA individual */}
@@ -965,14 +1041,15 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
                   <Line key={`inv-dc2-${i}`} x1={cBR - 26} y1={564 + miInvShift} x2={cBR - 4} y2={564 + miInvShift} stroke="#000" strokeWidth={0.9} />
 
                   {/* Specs */}
-                  <Text key={`spec-t0-${i}`} x={cBX - 118} y={557 + miInvShift} fontSize={7.5} fill="#000">Marca: {invFab}</Text>
-                  <Text key={`spec-t1-${i}`} x={cBX - 118} y={564 + miInvShift} fontSize={7.5} fill="#000">Modelo: {invMod}</Text>
-                  <Text key={`spec-t2-${i}`} x={cBX - 118} y={571 + miInvShift} fontSize={7.5} fill="#000">Potencia: {invPot} kW</Text>
-                  <Text key={`spec-t3-${i}`} x={cBX - 118} y={578 + miInvShift} fontSize={7.5} fill="#000">Ent - V max: {invVccMax} Vcc</Text>
-                  <Text key={`spec-t4-${i}`} x={cBX - 118} y={585 + miInvShift} fontSize={7.5} fill="#000">  - I max: {invIccMax} A</Text>
+                  <Text key={`spec-t0-${i}`} x={cBX - 118} y={557 + miInvShift} fontSize={7.5} fill="#000">Marca: {invSpec.fab}</Text>
+                  <Text key={`spec-t1-${i}`} x={cBX - 118} y={564 + miInvShift} fontSize={7.5} fill="#000">Modelo: {invSpec.mod}</Text>
+                  <Text key={`spec-t2-${i}`} x={cBX - 118} y={571 + miInvShift} fontSize={7.5} fill="#000">Potencia: {invSpec.pot} kW</Text>
+                  <Text key={`spec-t3-${i}`} x={cBX - 118} y={578 + miInvShift} fontSize={7.5} fill="#000">Ent - V max: {invSpec.vccMax} Vcc</Text>
+                  <Text key={`spec-t4-${i}`} x={cBX - 118} y={585 + miInvShift} fontSize={7.5} fill="#000">  - I max: {invSpec.iccMax} A</Text>
                   <Text key={`spec-t5-${i}`} x={cBX - 118} y={592 + miInvShift} fontSize={7.5} fill="#000">Saida - V: {tensaoNom} Vca</Text>
-                  <Text key={`spec-t6-${i}`} x={cBX - 118} y={599 + miInvShift} fontSize={7.5} fill="#000">  - I: {invCorrOut} A</Text>
+                  <Text key={`spec-t6-${i}`} x={cBX - 118} y={599 + miInvShift} fontSize={7.5} fill="#000">  - I: {invSpec.corrOut} A</Text>
                   <Text key={`spec-t7-${i}`} x={cBX - 118} y={606 + miInvShift} fontSize={7.5} fill="#000">Ver datasheet</Text>
+                  {invSpec.tag ? <Text key={`spec-t8-${i}`} x={cBX - 118} y={614 + miInvShift} fontSize={7.5} fontFamily="Helvetica-Bold" fill="#000">{invSpec.tag}</Text> : null}
 
                   {/* Relays — only last col when N>=3 */}
                   {(numInversores <= 2 || i === numInversores - 1) && (<>
@@ -1051,16 +1128,16 @@ export function DiagramaUnifilarA4PDF({ projectData, placaAdvertencia }: Diagram
 
                   {/* Modulos — direita do G */}
                   <Line key={`mod-ln-${i}`} x1={cCX + 32} y1={971 + miQccShift} x2={cCX + 52} y2={971 + miQccShift} stroke="#000" strokeWidth={0.6} />
-                  <Text key={`mod-t0-${i}`} x={cCX + 55} y={938 + miQccShift} fontSize={7.5} fontFamily="Helvetica-Bold" fill="#000">Modulos Fotovoltaicos:</Text>
-                  <Text key={`mod-t1-${i}`} x={cCX + 55} y={948 + miQccShift} fontSize={7.5} fill="#000">Marca: {fv(pd.modulos_fabricante)}</Text>
-                  <Text key={`mod-t2-${i}`} x={cCX + 55} y={957 + miQccShift} fontSize={7.5} fill="#000">Modelo: {fv(pd.modulos_modelo)}</Text>
-                  <Text key={`mod-t3-${i}`} x={cCX + 55} y={966 + miQccShift} fontSize={7.5} fill="#000">Potencia do modulo: {fv(pd.modulos_potencia_wp)} W</Text>
-                  <Text key={`mod-t4-${i}`} x={cCX + 55} y={975 + miQccShift} fontSize={7.5} fill="#000">Tensao do modulo: {fv(pd.modulos_vpmp)} V</Text>
-                  <Text key={`mod-t5-${i}`} x={cCX + 55} y={984 + miQccShift} fontSize={7.5} fill="#000">Corrente de saida do modulo: {fv(pd.modulos_isc)} A</Text>
+                  <Text key={`mod-t0-${i}`} x={cCX + 55} y={938 + miQccShift} fontSize={7.5} fontFamily="Helvetica-Bold" fill="#000">{`Modulos Fotovoltaicos${modSpec.tag ? ' ' + modSpec.tag : ''}:`}</Text>
+                  <Text key={`mod-t1-${i}`} x={cCX + 55} y={948 + miQccShift} fontSize={7.5} fill="#000">Marca: {modSpec.fab}</Text>
+                  <Text key={`mod-t2-${i}`} x={cCX + 55} y={957 + miQccShift} fontSize={7.5} fill="#000">Modelo: {modSpec.mod}</Text>
+                  <Text key={`mod-t3-${i}`} x={cCX + 55} y={966 + miQccShift} fontSize={7.5} fill="#000">Potencia do modulo: {modSpec.pot} W</Text>
+                  <Text key={`mod-t4-${i}`} x={cCX + 55} y={975 + miQccShift} fontSize={7.5} fill="#000">Tensao do modulo: {modSpec.vpmp} V</Text>
+                  <Text key={`mod-t5-${i}`} x={cCX + 55} y={984 + miQccShift} fontSize={7.5} fill="#000">Corrente de saida do modulo: {modSpec.isc} A</Text>
                   <Text key={`mod-t6-${i}`} x={cCX + 55} y={993 + miQccShift} fontSize={7.5} fill="#000">Quantidade: {physicalInvModulos[i]?.qtdDescr ?? qtdDescr}</Text>
                   <Text key={`mod-t7-${i}`} x={cCX + 55} y={1002 + miQccShift} fontSize={7.5} fill="#000">Potencia total: {physicalInvModulos[i]?.kwpStr ?? potKwp} kWp</Text>
                   <Text key={`mod-t8-${i}`} x={cCX + 55} y={1011 + miQccShift} fontSize={7.5} fill="#000">{physicalInvModulos[i]?.tensaoLabel ?? tensaoLabel}: {physicalInvModulos[i]?.tensaoStr ?? tensaoStr} V</Text>
-                  <Text key={`mod-t9-${i}`} x={cCX + 55} y={1020 + miQccShift} fontSize={7.5} fill="#000">{physicalInvModulos[i]?.corrLabel ?? corrLabel}: {corrStr} A</Text>
+                  <Text key={`mod-t9-${i}`} x={cCX + 55} y={1020 + miQccShift} fontSize={7.5} fill="#000">{physicalInvModulos[i]?.corrLabel ?? corrLabel}: {colCorrStr} A</Text>
                 </>
               );
             })}
