@@ -24,6 +24,19 @@ export const isTerminal = (stripeStatus: string) => mapStripeStatus(stripeStatus
 export const hasAccess = (status: string | null | undefined) =>
   status !== 'suspended' && status !== 'canceled';
 
+/**
+ * Teste grátis vencido sem pagamento: o acesso é bloqueado até assinar.
+ * Mesma regra das telas (status 'active' conta como liberado manualmente) e nunca
+ * vale para quem tem assinatura na Stripe; nesse caso quem decide é a assinatura.
+ */
+export function isExpiredTrial(org: any, now: Date = new Date()): boolean {
+  if (!org || org.stripe_subscription_id) return false;
+  if (org.subscription_status === 'trial_expired') return true;
+  if (org.is_trial !== true || !org.trial_end_date || org.subscription_status === 'active') return false;
+  const end = new Date(org.trial_end_date).getTime();
+  return Number.isFinite(end) && end < now.getTime();
+}
+
 const idOf = (value: any): string | null =>
   typeof value === 'string' ? value : value?.id ?? null;
 

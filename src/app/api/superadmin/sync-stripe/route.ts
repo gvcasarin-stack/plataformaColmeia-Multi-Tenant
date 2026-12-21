@@ -3,7 +3,7 @@ import { createSupabaseServiceRoleClient } from '@/lib/supabase/service';
 import { criticalLog } from '@/lib/utils/productionLogger';
 import { formatStripeStatus, formatSubscriptionStatus } from '@/lib/services/billingEmailTemplates';
 import { requireSuperadmin } from '@/lib/billing/auth';
-import { hasAccess, planBillingUpdate } from '@/lib/billing/stripeStatus';
+import { hasAccess, isExpiredTrial, planBillingUpdate } from '@/lib/billing/stripeStatus';
 import {
   applyReconciliation, createStripeClient, isUnannouncedFailure, resolveSubscription,
 } from '@/lib/billing/reconcile';
@@ -26,6 +26,7 @@ interface SyncResults {
   unchangedDetails: { name: string; stripeStatus: string; cancelAt: string | null; mappedTo: string }[];
   held: string[];
   audit: { name: string; reason: string }[];
+  trialBlocked: string[];
 }
 
 async function runSync(isCron: boolean) {
@@ -42,7 +43,7 @@ async function runSync(isCron: boolean) {
   const linked = orgs.filter((o: any) => o.stripe_subscription_id);
   const results: SyncResults = {
     total: linked.length, updated: 0, unchanged: 0, errors: 0,
-    details: [], errorDetails: [], unchangedDetails: [], held: [], audit: [],
+    details: [], errorDetails: [], unchangedDetails: [], held: [], audit: [], trialBlocked: [],
   };
   const fail = (name: string, message: string) => {
     results.errors++;
@@ -107,8 +108,15 @@ async function runSync(isCron: boolean) {
     if (INTERNAL_TENANT_IDS.includes(org.id) || ['canceled', 'suspended'].includes(org.status)) continue;
     if (finalStatus.has(org.id) || !hasAccess(org.subscription_status)) continue;
     if (org.is_trial) {
-      if (org.trial_end_date && new Date(org.trial_end_date) < new Date()) {
-        results.audit.push({ name: org.name, reason: `teste grátis vencido em ${formatDate(org.trial_end_date)}` });
+      // Teste vencido já é bloqueado na entrada (middleware); só sobra quem tem status
+      // 'active' gravado, que conta como liberado manualmente.
+      if (isExpiredTrial(org)) {
+        results.trialBlocked.push(`${org.name} (vencido em ${formatDate(org.trial_end_date)})`);
+      } else if (org.trial_end_date && new Date(org.trial_end_date) < new Date()) {
+        results.audit.push({
+          name: org.name,
+          reason: `teste grátis vencido em ${formatDate(org.trial_end_date)}, mas liberado (status ativo)`,
+        });
       }
     } else if (!org.stripe_subscription_id) {
       results.audit.push({ name: org.name, reason: 'acesso liberado sem assinatura na Stripe' });
@@ -142,6 +150,7 @@ async function sendSummary(supabase: any, results: SyncResults) {
           `${bold(d.name)}: ${formatSubscriptionStatus(d.old)} → ${formatSubscriptionStatus(d.new)} (Stripe: ${formatStripeStatus(d.stripeStatus)}${d.note ? `, ${d.note}` : ''})`)),
         section('Não foi possível conferir:', results.errorDetails.map(e => `${bold(e.name)}: ${escapeHtml(e.error)}`)),
         section('Com acesso, mas sem pagamento:', results.audit.map(a => `${bold(a.name)}: ${escapeHtml(a.reason)}`)),
+        section('Teste grátis vencido (bloqueado até assinar):', results.trialBlocked.map(t => escapeHtml(t))),
         '<p style="color:#6b7280;font-size:13px">Este resumo chega quando algo muda e toda segunda-feira. Se uma segunda passar sem ele, a sincronização parou.</p>',
       ].join(''),
       ctaUrl: SUPERADMIN_PORTAL_URL, ctaLabel: 'Ver painel de assinaturas',

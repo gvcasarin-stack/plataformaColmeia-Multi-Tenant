@@ -241,6 +241,14 @@ async function safeCore(request: NextRequest) {
           return NextResponse.redirect(new URL('/account-suspended', request.url));
         }
 
+        // Teste grátis vencido sem assinatura: bloqueia tudo, menos o caminho para assinar.
+        // sync-payment confirma o pagamento pela sessão da Stripe na volta do checkout.
+        if (tenantCheck.trialExpired && !isBillingPortalApi &&
+            !pathname.startsWith('/api/stripe/sync-payment')) {
+          devLog.log(`[Middleware] Teste grátis vencido: ${slug} - redirecionando para /admin/bloqueio`);
+          return NextResponse.redirect(new URL('/admin/bloqueio?motivo=teste', request.url));
+        }
+
         // Tenant pendente - permitir acesso (ainda está configurando)
         // Tenant ativa - permitir acesso normal
 

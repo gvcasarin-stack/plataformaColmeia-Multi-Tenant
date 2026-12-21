@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { createSupabaseServiceRoleClient } from '@/lib/supabase/service';
 import { devLog } from '@/lib/utils/productionLogger';
+import { isExpiredTrial } from '@/lib/billing/stripeStatus';
 
 // Price IDs do Stripe por plano (fallback caso não esteja no banco)
 const PRICE_IDS: Record<string, string> = {
@@ -23,7 +24,7 @@ export async function POST(request: NextRequest) {
     // Buscar organização pelo slug
     const { data: org, error: orgError } = await supabase
       .from('organizations')
-      .select('id, name, plan, plan_id, stripe_customer_id, subscription_status')
+      .select('*')
       .eq('slug', slug)
       .single();
 
@@ -32,7 +33,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Organização não encontrada' }, { status: 404 });
     }
 
-    if (org.subscription_status !== 'canceled') {
+    // Teste grátis vencido também assina por aqui: o acesso está bloqueado e esta rota
+    // funciona sem login (a tela de bloqueio não tem sessão).
+    const trialExpired = isExpiredTrial(org);
+    if (org.subscription_status !== 'canceled' && !trialExpired) {
       devLog.log('[ReactivateCheckout] Tentativa de reativação para status:', org.subscription_status);
       return NextResponse.json({ error: 'Assinatura não está cancelada' }, { status: 400 });
     }
@@ -71,8 +75,11 @@ export async function POST(request: NextRequest) {
       mode: 'subscription',
       line_items: [{ price: priceId, quantity: 1 }],
       allow_promotion_codes: true,
-      success_url: `${baseUrl}/admin/assinaturas?success=true&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${baseUrl}/account-canceled`,
+      // No teste vencido a volta é pela tela de bloqueio, que confirma o pagamento e libera.
+      success_url: trialExpired
+        ? `${baseUrl}/admin/bloqueio?motivo=teste&session_id={CHECKOUT_SESSION_ID}`
+        : `${baseUrl}/admin/assinaturas?success=true&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: trialExpired ? `${baseUrl}/admin/bloqueio?motivo=teste` : `${baseUrl}/account-canceled`,
       metadata: {
         organizationId: org.id,
         tenantId: org.id,
@@ -83,8 +90,9 @@ export async function POST(request: NextRequest) {
       },
     };
 
-    // Reaproveitar o customer Stripe existente se houver
-    if (org.stripe_customer_id) {
+    // Reaproveitar o customer Stripe existente se houver. No teste vencido não: a rota é
+    // aberta e o checkout mostraria o e-mail do cliente a quem souber o endereço.
+    if (org.stripe_customer_id && !trialExpired) {
       sessionParams.customer = org.stripe_customer_id;
     }
 

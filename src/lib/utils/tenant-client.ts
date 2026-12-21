@@ -113,15 +113,18 @@ export async function checkTenantExists(slug: string): Promise<{
   tenantName?: string;
   status?: string;
   subscriptionStatus?: string;
+  trialExpired?: boolean;
 }> {
   try {
     // Esta função precisa ser importada dinamicamente no middleware para evitar problemas edge
     const { createSupabaseServiceRoleClient } = await import('@/lib/supabase/service');
+    const { isExpiredTrial } = await import('@/lib/billing/stripeStatus');
     const supabase = createSupabaseServiceRoleClient();
 
     const { data: organization, error } = await supabase
       .from('organizations')
-      .select('id, name, slug, status, subscription_status')
+      // '*': uma coluna ausente aqui derrubaria a entrada de todas as tenants
+      .select('*')
       .eq('slug', slug)
       .single();
 
@@ -136,7 +139,8 @@ export async function checkTenantExists(slug: string): Promise<{
       tenantId: organization.id,
       tenantName: organization.name,
       status: organization.status,
-      subscriptionStatus: organization.subscription_status
+      subscriptionStatus: organization.subscription_status,
+      trialExpired: isExpiredTrial(organization)
     };
   } catch (error) {
     devLog.error('[tenant-client] Erro ao verificar tenant:', error);

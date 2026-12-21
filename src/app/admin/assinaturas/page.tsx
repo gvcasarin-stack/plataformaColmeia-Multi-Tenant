@@ -102,7 +102,7 @@ export default function AssinaturasPage() {
   const [loadingTenants, setLoadingTenants] = useState(false);
   const [tenantsFilter, setTenantsFilter] = useState('all');
   const [syncing, setSyncing] = useState(false);
-  const [syncResult, setSyncResult] = useState<{ updated: number; unchanged: number; errors: number; details?: { name: string; old: string; new: string; stripeStatus: string }[]; errorDetails?: { name: string; error: string }[]; unchangedDetails?: { name: string; stripeStatus: string; cancelAt: string | null; mappedTo: string }[]; held?: string[]; audit?: { name: string; reason: string }[] } | null>(null);
+  const [syncResult, setSyncResult] = useState<{ updated: number; unchanged: number; errors: number; details?: { name: string; old: string; new: string; stripeStatus: string }[]; errorDetails?: { name: string; error: string }[]; unchangedDetails?: { name: string; stripeStatus: string; cancelAt: string | null; mappedTo: string }[]; held?: string[]; audit?: { name: string; reason: string }[]; trialBlocked?: string[] } | null>(null);
 
   const isSuperAdmin = user?.role === 'superadmin' || (user?.profile as any)?.role === 'superadmin';
 
@@ -1281,6 +1281,16 @@ export default function AssinaturasPage() {
                         {syncResult.audit.map((a, i) => (
                           <div key={i} className="text-amber-700 font-mono text-[10px] bg-amber-50 px-2 py-1 rounded">
                             {a.name}: {a.reason}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {syncResult.trialBlocked && syncResult.trialBlocked.length > 0 && (
+                      <div className="mt-2 space-y-1">
+                        <p className="text-[10px] text-slate-600 font-medium">Teste grátis vencido (bloqueado até assinar):</p>
+                        {syncResult.trialBlocked.map((t, i) => (
+                          <div key={i} className="text-slate-600 font-mono text-[10px] bg-slate-50 px-2 py-1 rounded">
+                            {t}
                           </div>
                         ))}
                       </div>
