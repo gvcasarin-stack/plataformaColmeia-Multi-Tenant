@@ -149,10 +149,17 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
   const numInversores = multiModelInv && !isMicroinversor
     ? Math.max(setupNumInversores, physicalInvs.length) : setupNumInversores;
   const isMultiInv = numInversores > 1;
+  // Com 2+ inversores o Quadro de Distribuição avança um pouco à direita (e leva
+  // junto o aterramento e o título), senão o aterramento cobre o texto "Cabos CA"
+  // da última coluna.
+  const qdDistExtraDir = isMultiInv ? 25 : 0;
   const isSaidaAgrupada = isMultiInv && fv(pd.setup_configuracao_saidas) === 'agrupadas';
-  const MI_GAP = numInversores >= 4 ? 187 : (numInversores >= 3 ? 156 : 312);
+  // Mesmo espaçamento e largura de coluna de 2 inversores para qualquer quantidade
+  // (simetria): com 3+ o desenho fica mais largo e, se preciso, a folha aumenta
+  // (ver sheetTier). Antes, 3+ apertavam as colunas (vão 156/187) para caber.
+  const MI_GAP = 312;
   const MI_MAX_COL_W = 130;
-  const miColW = Math.min(MI_MAX_COL_W, Math.floor((840 - MI_GAP * (numInversores - 1)) / numInversores));
+  const miColW = MI_MAX_COL_W;
   const miColStep = miColW + MI_GAP;
   const miSectionW = numInversores * miColStep - MI_GAP;
   const miSectionStart = (900 - miSectionW) / 2;
@@ -515,7 +522,7 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
   const placa2X = (hasDpsEntrada ? topCX + 112 : topCX - 86) + placa2XEnergisaShift;
   const placa2YEnergisaShift = isEnergisa ? 10 : 0;
   const placa2Y = (hasDpsEntrada ? 146 : 124) + placa2YEnergisaShift;
-  const cargasX = isMultiInv ? Math.max(Math.round(miColBX(0)) - 55, numInversores >= 4 ? 45 : (numInversores >= 3 ? 64 : 100)) : 195;
+  const cargasX = isMultiInv ? Math.max(Math.round(miColBX(0)) - 55, numInversores === 2 ? 100 : -Infinity) : 195;
   // Legenda deslocada para a esquerda (mais próxima do Padrão de Entrada) para
   // aproveitar melhor a largura da folha A4 — ainda sem sobrepor nada do topo do
   // diagrama (que termina em topBR); a legenda e o conteúdo mais abaixo (colunas
@@ -539,13 +546,15 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
   const hShift = !isMultiInv ? 30 : 0;
   const hShiftTransform = hShift ? `translate(${hShift}, 0)` : undefined;
 
-  const vbMinX = numInversores >= 4 ? -100 : (numInversores >= 3 ? -25 : 0);
+  // Área visível acompanha o conteúdo: com colunas largas (3+ inversores) o desenho
+  // começa antes de x=0 (dados do inversor 1, 118 à esquerda da caixa). 1-2: 0.
+  const vbMinX = isMultiInv ? Math.min(0, miColBX(0) - 133) : 0;
   // vbWidth acompanha de perto o conteúdo realmente desenhado: a legenda
   // (legendX+238) ou, se for maior, a caixa ANTI-ILHAMENTO da última coluna no
   // multi-inversor — em vez do valor fixo antigo, bem mais largo que o desenho
   // real.
   const rightAI = isMultiInv ? (miColBX(numInversores - 1) + miColW + 170) : 0;
-  const vbWidth = Math.max(legendX + 238, rightAI) + 15;
+  const vbWidth = Math.max(legendX + 238, rightAI) + 15 - vbMinX;
 
   // Moldura NBR 10068 + selo padronizado. 1-2 inversores continuam em A4
   // retrato (nada muda); a pedido do usuário, 3 inversores passam a usar A2
@@ -554,15 +563,33 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
   // Entrada em A3 paisagem).
   // 2 inversores volta para A3 (A2 ficava grande demais só para 2) — a pedido
   // do usuário: 1->A4, 2->A3, 3->A2, 4+->A1.
-  const sheetTier: 'A4' | 'A3' | 'A2' | 'A1' = numInversores >= 4 ? 'A1' : (numInversores >= 3 ? 'A2' : (numInversores >= 2 ? 'A3' : 'A4'));
-  const PAGE_W_MM = sheetTier === 'A1' ? 841 : (sheetTier === 'A2' ? 594 : (sheetTier === 'A3' ? 420 : 210));
-  const PAGE_H_MM = sheetTier === 'A1' ? 594 : (sheetTier === 'A2' ? 420 : 297);
-  const FRAME = sheetTier === 'A4'
+  type SheetTier = 'A4' | 'A3' | 'A2' | 'A1' | 'A0';
+  const SHEET_MM: Record<SheetTier, [number, number]> = { A4: [210, 297], A3: [420, 297], A2: [594, 420], A1: [841, 594], A0: [1189, 841] };
+  const frameOf = (t: SheetTier) => t === 'A4'
     ? { x: 25, y: 10, w: 175, h: 277 } // inalterado
-    : { x: 25, y: 10, w: PAGE_W_MM - 35, h: PAGE_H_MM - 20 };
-  const SELO = sheetTier === 'A4'
+    : { x: 25, y: 10, w: SHEET_MM[t][0] - 35, h: SHEET_MM[t][1] - 20 };
+  const seloOf = (t: SheetTier, F: { x: number; y: number; w: number; h: number }) => t === 'A4'
     ? { x: 25, y: 251.3, w: 175, h: 35.7 } // full-width (inalterado)
-    : { x: FRAME.x + FRAME.w / 2, y: FRAME.y + FRAME.h - 35.7, w: FRAME.w / 2, h: 35.7 };
+    : { x: F.x + F.w / 2, y: F.y + F.h - 35.7, w: F.w / 2, h: 35.7 }; // metade direita
+  // mm de papel por unidade do desenho numa folha (mesma conta da escala do PDF).
+  const drawScaleOf = (t: SheetTier) => {
+    const F = frameOf(t), S = seloOf(t, F);
+    return Math.min((F.w - 2) / vbWidth, (S.y - F.y - 2) / vbHeight);
+  };
+  const SHEET_ORDER: SheetTier[] = ['A4', 'A3', 'A2', 'A1', 'A0'];
+  // 3+ inversores: se o desenho ficaria menor que o de 2 inversores em A3 (onde a
+  // altura é o limite), a folha sobe até caber nesse tamanho (no máximo A0).
+  const sheetTier: SheetTier = (() => {
+    let t: SheetTier = numInversores >= 4 ? 'A1' : (numInversores >= 3 ? 'A2' : (numInversores >= 2 ? 'A3' : 'A4'));
+    if (numInversores < 3) return t;
+    const refScale = (seloOf('A3', frameOf('A3')).y - frameOf('A3').y - 2) / vbHeight;
+    while (drawScaleOf(t) < refScale && t !== 'A0') t = SHEET_ORDER[SHEET_ORDER.indexOf(t) + 1];
+    return t;
+  })();
+  const PAGE_W_MM = SHEET_MM[sheetTier][0];
+  const PAGE_H_MM = SHEET_MM[sheetTier][1];
+  const FRAME = frameOf(sheetTier);
+  const SELO = seloOf(sheetTier, FRAME);
 
   // Escala-para-caber da pré-visualização — a folha (até 841mm de largura, no
   // caso A1) não cabia na tela. A primeira versão só considerava a LARGURA
@@ -855,14 +882,14 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
 
           {/* ═══════════════ QUADRO DE DISTRIBUIÇÃO ═══════════════ */}
           <rect
-            x={isMultiInv ? miColBX(0) - (numInversores >= 3 ? 119 : 99) : 142}
+            x={isMultiInv ? miColBX(0) - 99 : 142}
             y="220"
-            width={isMultiInv ? miSectionW + (numInversores >= 3 ? 188 : 168) : 386}
+            width={isMultiInv ? miSectionW + 168 + qdDistExtraDir : 386}
             height="82"
             fill="white" stroke="#000" strokeWidth="1.2"
           />
           <text
-            x={isMultiInv ? miColBX(numInversores - 1) + miColW + 52 : 512}
+            x={isMultiInv ? miColBX(numInversores - 1) + miColW + 52 + qdDistExtraDir : 512}
             y="233"
             fontSize="10.5" fontWeight="bold" textAnchor="end"
           >QUADRO DE DISTRIBUIÇÃO</text>
@@ -878,7 +905,7 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
           />
 
           {/* Terra — lower-right corner of QD */}
-          <Terra x={isMultiInv ? miColBX(numInversores - 1) + miColW + 55 : 505} y={302} />
+          <Terra x={isMultiInv ? miColBX(numInversores - 1) + miColW + 55 + qdDistExtraDir : 505} y={302} />
 
           {/* Cargas derivation — inside QD box */}
           <line x1={cargasX} y1="255" x2={cargasX} y2="315" stroke="#000" strokeWidth="1" />
@@ -1101,9 +1128,9 @@ export function DiagramaUnifilarA4Preview({ projectData }: DiagramaUnifilarA4Pre
               <text x={topCX + 15} y={339} fontSize="7.5">{`1 #${caboQuadroCA}mm² (T)`}</text>
               {/* Retângulo unificado QD Proteção CA */}
               <rect
-                x={miColBX(0) - (numInversores >= 3 ? 119 : 99)}
+                x={miColBX(0) - 99}
                 y={358}
-                width={miSectionW + (numInversores >= 3 ? 188 : 168)}
+                width={miSectionW + 168}
                 height={185}
                 fill="white" stroke="#000" strokeWidth="1.2"
               />
