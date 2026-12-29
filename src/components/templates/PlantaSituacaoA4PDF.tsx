@@ -162,7 +162,6 @@ export function PlantaSituacaoA4PDF({ projectData }: PlantaSituacaoA4PDFProps) {
   } catch { /* config inválida — usa os padrões */ }
 
   // ── Dados do projeto (mesma lógica da pré-visualização) ──
-  const mapboxToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
   const utmX = parseFloat(String(pd.coord_utm_x || '').replace(',', '.')) || null;
   const utmY = parseFloat(String(pd.coord_utm_y || '').replace(',', '.')) || null;
   const utmFusoRaw = String(pd.coord_utm_fuso || '');
@@ -177,8 +176,12 @@ export function PlantaSituacaoA4PDF({ projectData }: PlantaSituacaoA4PDFProps) {
   const coords = hasUtm
     ? utmToLatLng(utmX, utmY, utmZone)
     : (usingLatLng ? { lat: latDecimal, lng: lngDecimal } : null);
-  const mapImageUrl = mapboxToken && coords
-    ? `https://api.mapbox.com/styles/v1/mapbox/satellite-v9/static/${coords.lng.toFixed(6)},${coords.lat.toFixed(6)},${mapZoom},0/800x520@2x?access_token=${mapboxToken}`
+  // Imagem de satélite do Google (via rota do servidor, que guarda a chave);
+  // a rota cai para a Mapbox automaticamente se o Google falhar. URL absoluta
+  // porque o PDF é gerado no navegador pelo react-pdf.
+  const apiOrigin = typeof window !== 'undefined' ? window.location.origin : '';
+  const mapImageUrl = coords
+    ? `${apiOrigin}/api/maps/satellite?lat=${coords.lat.toFixed(6)}&lng=${coords.lng.toFixed(6)}&zoom=${mapZoom}`
     : null;
 
   const clientName = String(pd.nomeClienteFinal || '');

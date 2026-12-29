@@ -235,8 +235,10 @@ export function PlantaSituacaoA4Preview({ projectData, onSaveConfig, toolbarPort
   const coords = hasUtm
     ? utmToLatLng(utmX, utmY, utmZone)
     : (usingLatLng ? { lat: latDecimal, lng: lngDecimal } : null);
-  const mapImageUrl = mapboxToken && coords
-    ? `https://api.mapbox.com/styles/v1/mapbox/satellite-v9/static/${coords.lng.toFixed(6)},${coords.lat.toFixed(6)},${mapZoom},0/800x520@2x?access_token=${mapboxToken}`
+  // Imagem de satélite do Google (via rota do servidor, que guarda a chave);
+  // a rota cai para a Mapbox automaticamente se o Google falhar.
+  const mapImageUrl = coords
+    ? `/api/maps/satellite?lat=${coords.lat.toFixed(6)}&lng=${coords.lng.toFixed(6)}&zoom=${mapZoom}`
     : null;
 
   const clientName = String(pd.nomeClienteFinal || '');
