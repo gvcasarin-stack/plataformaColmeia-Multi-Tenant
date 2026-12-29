@@ -1,5 +1,31 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { createServerClient } from '@supabase/ssr';
+import { cookies } from 'next/headers';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+
+// O login do sistema (src/lib/supabase/client.ts) grava a sessão no cookie
+// "supabase.auth.token" (storageKey personalizado), e não no nome padrão
+// "sb-<ref>-auth-token". Por isso lemos primeiro esse cookie e, só se não
+// houver usuário, tentamos o nome padrão.
+async function getLoggedUser() {
+  const cookieStore = cookies();
+  const custom = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookieOptions: { name: 'supabase.auth.token' },
+      cookies: {
+        get(name: string) { return cookieStore.get(name)?.value; },
+        set() { /* rota só lê a sessão */ },
+        remove() { /* rota só lê a sessão */ },
+      },
+    }
+  );
+  const { data: { user } } = await custom.auth.getUser();
+  if (user) return user;
+  const { data: { user: userDefault } } = await createSupabaseServerClient().auth.getUser();
+  return userDefault;
+}
 
 export const dynamic = 'force-dynamic';
 
@@ -32,12 +58,6 @@ function fallback(lat: number, lng: number, zoom: number, motivo: string) {
 }
 
 export async function GET(request: NextRequest) {
-  const supabase = createSupabaseServerClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) {
-    return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
-  }
-
   const sp = request.nextUrl.searchParams;
   const lat = Number(sp.get('lat'));
   const lng = Number(sp.get('lng'));
@@ -47,6 +67,11 @@ export async function GET(request: NextRequest) {
       !Number.isInteger(zoom) || zoom < 1 || zoom > 21) {
     return NextResponse.json({ error: 'Parâmetros inválidos' }, { status: 400 });
   }
+
+  // Sem usuário reconhecido: não usa a cota do Google, mas também não deixa a
+  // planta sem mapa — cai para a imagem da Mapbox (cujo token já é público).
+  const user = await getLoggedUser().catch(() => null);
+  if (!user) return fallback(lat, lng, zoom, 'usuário não autenticado');
 
   const key = process.env.GOOGLE_MAPS_STATIC_KEY;
   if (!key) return fallback(lat, lng, zoom, 'chave do Google não configurada');
