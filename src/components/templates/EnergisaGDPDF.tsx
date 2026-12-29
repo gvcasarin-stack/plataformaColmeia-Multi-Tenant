@@ -308,7 +308,7 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
             <Text style={[s.lbl, w(2)]}>N°:</Text>
             <Text style={[s.valc, w(1)]}>{get('numero_endereco_cliente')}</Text>
             <Text style={[s.lbl, w(1)]}>Bairro:</Text>
-            <Text style={[s.valc, w(2)]}>{get('bairro_cliente')}</Text>
+            <Text style={[s.valc, w(2)]}>{String(get('bairro_cliente')).toUpperCase()}</Text>
             <Text style={[s.lbl, w(1)]}>UF:</Text>
             <Text style={[s.valc, w(1)]}>{get('client_state')}</Text>
             <Text style={[s.lbl, w(1)]}>CEP:</Text>
@@ -436,7 +436,7 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
             <Text style={[s.lbl, w(2)]}>N°:</Text>
             <Text style={[s.valc, w(1)]}>{get('numero_endereco_cliente')}</Text>
             <Text style={[s.lbl, w(2)]}>Bairro:</Text>
-            <Text style={[s.valc, w(3)]}>{get('bairro_cliente')}</Text>
+            <Text style={[s.valc, w(3)]}>{String(get('bairro_cliente')).toUpperCase()}</Text>
             <Text style={[s.lbl, w(2)]}>Cidade:</Text>
             <Text style={[s.val, w(2)]}>{get('client_city').toUpperCase()}</Text>
           </View>
@@ -593,7 +593,7 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
             <Text style={[s.lbl, w16(2)]}>N°:</Text>
             <Text style={[s.valc, w16(1)]}>{get('numero_endereco_cliente')}</Text>
             <Text style={[s.lbl, w16(2)]}>Bairro:</Text>
-            <Text style={[s.valc, w16(3)]}>{get('bairro_cliente')}</Text>
+            <Text style={[s.valc, w16(3)]}>{String(get('bairro_cliente')).toUpperCase()}</Text>
             <Text style={[s.lbl, w16(2)]}>Cidade:</Text>
             <Text style={[s.valc, w16(6)]}>{get('client_city').toUpperCase()}</Text>
           </View>
@@ -995,7 +995,7 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
                 ['Código (UC):', get('conta_contrato'), false],
                 ['Titular:', get('nomeClienteFinal').toUpperCase(), false],
                 ['Logradouro:', `${get('endereco_local').toUpperCase()}${get('numero_endereco_cliente') ? `, ${get('numero_endereco_cliente')}` : ''}`, false],
-                ['Bairro:', get('bairro_cliente'), false],
+                ['Bairro:', String(get('bairro_cliente')).toUpperCase(), false],
                 ['Cidade:', get('client_city').toUpperCase(), false],
                 ['CEP:', get('cliente_cep'), false],
                 ['Fuso:', String(get('coord_utm_fuso')).toUpperCase(), false],

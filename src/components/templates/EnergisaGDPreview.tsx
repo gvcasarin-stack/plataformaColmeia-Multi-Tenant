@@ -53,6 +53,16 @@ const HL_YELLOW: React.CSSProperties = { backgroundColor: '#F7F0DA' };
 const WARN: React.CSSProperties = { color: '#e00000' };
 const CORAL: React.CSSProperties = { backgroundColor: '#f2b48a' };
 const PEACH: React.CSSProperties = { backgroundColor: '#f6dcc3' };
+// Tabelas dentro da moldura lateral (folhas 5 e 6): com border-collapse a
+// tabela fica 1px afastada da linha direita da moldura, aparecendo duas linhas
+// paralelas. +1px de largura faz a borda da tabela encostar na moldura do lado
+// direito, igual ao que já acontece no lado esquerdo.
+const FRAMED_T: React.CSSProperties = { width: 'calc(100% + 1px)' };
+// Linha direita da moldura redesenhada por cima das tabelas (que agora encostam
+// nela), para ficar idêntica ao lado esquerdo: linha preta + borda da tabela.
+const FRAME_WRAP: React.CSSProperties = { position: 'relative', borderLeft: '1px solid #000', borderRight: '1px solid #000' };
+const FRAME_R_LINE: React.CSSProperties = { position: 'absolute', top: 0, bottom: 0, right: '-1px', width: '1px', backgroundColor: '#000', zIndex: 2, pointerEvents: 'none' };
+
 const V6_TAG: React.CSSProperties = { fontSize: '7.5pt', fontWeight: 700, padding: '2px 0 0', textAlign: 'left', border: 'none' };
 
 const MESES_PT = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
@@ -280,7 +290,7 @@ export function EnergisaGDPreview({ projectData = {} }: EnergisaGDPreviewProps) 
             <td colSpan={2} style={LBL}>N°:</td>
             <td colSpan={1} style={VALC}>{get('numero_endereco_cliente')}</td>
             <td colSpan={1} style={LBL}>Bairro:</td>
-            <td colSpan={2} style={VALC}>{get('bairro_cliente')}</td>
+            <td colSpan={2} style={VALC}>{String(get('bairro_cliente')).toUpperCase()}</td>
             <td colSpan={1} style={LBL}>UF:</td>
             <td colSpan={1} style={VALC}>{get('client_state')}</td>
             <td colSpan={1} style={LBL}>CEP:</td>
@@ -396,7 +406,7 @@ export function EnergisaGDPreview({ projectData = {} }: EnergisaGDPreviewProps) 
             <td colSpan={2} style={LBL}>N°:</td>
             <td colSpan={1} style={VALC}>{get('numero_endereco_cliente')}</td>
             <td colSpan={2} style={LBL}>Bairro:</td>
-            <td colSpan={3} style={VALC}>{get('bairro_cliente')}</td>
+            <td colSpan={3} style={VALC}>{String(get('bairro_cliente')).toUpperCase()}</td>
             <td colSpan={2} style={LBL}>Cidade:</td>
             <td colSpan={2} style={VAL}>{get('client_city').toUpperCase()}</td>
           </tr>
@@ -540,8 +550,9 @@ export function EnergisaGDPreview({ projectData = {} }: EnergisaGDPreviewProps) 
         <div style={{ width: '88px' }} />
       </div>
 
-      <div style={{ borderLeft: '1px solid #000', borderRight: '1px solid #000' }}>
-      <table style={{ ...T, marginTop: 0, tableLayout: 'fixed' }}>
+      <div style={FRAME_WRAP}>
+      <div style={FRAME_R_LINE} />
+      <table style={{ ...T, ...FRAMED_T, marginTop: 0, tableLayout: 'fixed' }}>
         <colgroup>
           {Array.from({ length: 16 }).map((_, i) => <col key={i} style={{ width: '6.25%' }} />)}
         </colgroup>
@@ -567,7 +578,7 @@ export function EnergisaGDPreview({ projectData = {} }: EnergisaGDPreviewProps) 
             <td colSpan={2} style={LBL}>N°:</td>
             <td colSpan={1} style={VALC}>{get('numero_endereco_cliente')}</td>
             <td colSpan={2} style={LBL}>Bairro:</td>
-            <td colSpan={3} style={VALC}>{get('bairro_cliente')}</td>
+            <td colSpan={3} style={VALC}>{String(get('bairro_cliente')).toUpperCase()}</td>
             <td colSpan={2} style={LBL}>Cidade:</td>
             <td colSpan={6} style={VALC}>{get('client_city').toUpperCase()}</td>
           </tr>
@@ -647,7 +658,7 @@ export function EnergisaGDPreview({ projectData = {} }: EnergisaGDPreviewProps) 
         </tbody>
       </table>
 
-      <table style={{ ...T, marginTop: '0', tableLayout: 'fixed' }}>
+      <table style={{ ...T, ...FRAMED_T, marginTop: '0', tableLayout: 'fixed' }}>
         <colgroup>
           <col style={{ width: '10.09%' }} /><col style={{ width: '10.09%' }} /><col style={{ width: '12%' }} />
           <col style={{ width: '5.32%' }} /><col style={{ width: '18.75%' }} /><col style={{ width: '12.75%' }} />
@@ -684,7 +695,7 @@ export function EnergisaGDPreview({ projectData = {} }: EnergisaGDPreviewProps) 
         </tbody>
       </table>
 
-      <table style={{ ...T, marginTop: '0' }}>
+      <table style={{ ...T, ...FRAMED_T, marginTop: '0' }}>
         <tbody>
           <tr><td style={{ ...LBL, textAlign: 'center', verticalAlign: 'top', width: '10.09%' }}>Observações:</td><td style={{ ...VAL, height: '58px', width: '89.91%' }}>&nbsp;</td></tr>
         </tbody>
@@ -695,12 +706,13 @@ export function EnergisaGDPreview({ projectData = {} }: EnergisaGDPreviewProps) 
       {/* Moldura fina (borda esquerda/direita) ao redor de toda a seção 2, igual ao
           "section2-frame" do artifact — só a borda externa, sem remover as bordas
           próprias de cada tabela interna. */}
-      <div style={{ borderLeft: '1px solid #000', borderRight: '1px solid #000' }}>
-      <table style={{ ...T, marginTop: '0' }}>
+      <div style={FRAME_WRAP}>
+      <div style={FRAME_R_LINE} />
+      <table style={{ ...T, ...FRAMED_T, marginTop: '0' }}>
         <tbody><tr><td style={BAR}>2. CARACTERÍSTICAS DA GERAÇÃO DA UNIDADE CONSUMIDORA</td></tr></tbody>
       </table>
       <div style={{ fontWeight: 800, fontSize: '9pt', textAlign: 'center', color: '#E07B18', padding: '4px 0' }}>Estrutura dos painéis utilizados na usina:</div>
-      <table style={{ ...T, tableLayout: 'fixed' }}>
+      <table style={{ ...T, ...FRAMED_T, tableLayout: 'fixed' }}>
         <colgroup>
           <col style={{ width: '6%' }} /><col style={{ width: '8%' }} /><col style={{ width: '22%' }} />
           <col style={{ width: '26%' }} /><col style={{ width: '14%' }} /><col style={{ width: '12%' }} /><col style={{ width: '12%' }} />
@@ -737,7 +749,7 @@ export function EnergisaGDPreview({ projectData = {} }: EnergisaGDPreviewProps) 
       </table>
 
       <div style={{ fontWeight: 800, fontSize: '9pt', textAlign: 'center', color: '#E07B18', padding: '10px 0 4px' }}>Estrutura do(s) inversor(es) utilizado(s) na usina:</div>
-      <table style={{ ...T, tableLayout: 'fixed' }}>
+      <table style={{ ...T, ...FRAMED_T, tableLayout: 'fixed' }}>
         <colgroup>
           <col style={{ width: '6%' }} /><col style={{ width: '8%' }} /><col style={{ width: '22%' }} />
           <col style={{ width: '26%' }} /><col style={{ width: '13%' }} /><col style={{ width: '13%' }} /><col style={{ width: '12%' }} />
@@ -930,7 +942,7 @@ export function EnergisaGDPreview({ projectData = {} }: EnergisaGDPreviewProps) 
               <tr><td style={LBL}>Código (UC):</td><td style={VAL}>{get('conta_contrato')}</td></tr>
               <tr><td style={LBL}>Titular:</td><td style={VAL}>{get('nomeClienteFinal').toUpperCase()}</td></tr>
               <tr><td style={LBL}>Logradouro:</td><td style={VAL}>{get('endereco_local').toUpperCase()}{get('numero_endereco_cliente') ? `, ${get('numero_endereco_cliente')}` : ''}</td></tr>
-              <tr><td style={LBL}>Bairro:</td><td style={VAL}>{get('bairro_cliente')}</td></tr>
+              <tr><td style={LBL}>Bairro:</td><td style={VAL}>{String(get('bairro_cliente')).toUpperCase()}</td></tr>
               <tr><td style={LBL}>Cidade:</td><td style={VAL}>{get('client_city').toUpperCase()}</td></tr>
               <tr><td style={LBL}>CEP:</td><td style={VAL}>{get('cliente_cep')}</td></tr>
               <tr><td style={LBL}>Fuso:</td><td style={VAL}>{String(get('coord_utm_fuso')).toUpperCase()}</td></tr>

@@ -2197,6 +2197,8 @@ export async function getProjectAction(projectId: string): Promise<{
       potencia_autotrafo: data.potencia_autotrafo || undefined,
       atendimento_trafo_exclusivo: data.atendimento_trafo_exclusivo || undefined,
       potencia_trafo_exclusivo: data.potencia_trafo_exclusivo || undefined,
+      demanda_contratada_kw: data.demanda_contratada_kw || undefined,
+      demanda_contratada_kwg: data.demanda_contratada_kwg || undefined,
       cabo_quadro_ca_secao_mm2: data.cabo_quadro_ca_secao_mm2 || undefined,
       cabo_quadro_ca_capacidade_corrente_a: data.cabo_quadro_ca_capacidade_corrente_a || undefined,
       cabo_quadro_ca_fator_temperatura: data.cabo_quadro_ca_fator_temperatura || undefined,

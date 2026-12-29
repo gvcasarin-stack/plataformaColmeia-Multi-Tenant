@@ -62,9 +62,14 @@ export async function gerarTodosDocumentosZip(
   const geradores: GeradorDocumento[] = [];
 
   if (isEnergisa) {
+    // Mesmo nome do download individual (EnergisaGDPreview): "<cliente>_UC_<uc>.pdf"
+    const energisaCliente = projectData?.nomeClienteFinal || nome;
+    const energisaUc = projectData?.conta_contrato;
     geradores.push({
       label: 'Solicitação de Acesso + Memorial + Levantamento de Carga (Energisa)',
-      fileName: `Formulario GD Energisa - ${nome}.pdf`,
+      fileName: energisaUc
+        ? `${energisaCliente}_UC_${energisaUc}.pdf`
+        : `Formulário GD Energisa - ${energisaCliente}.pdf`,
       gerar: async () => {
         const { EnergisaGDPDF } = await import('@/components/templates/EnergisaGDPDF');
         return pdf(React.createElement(EnergisaGDPDF, { projectData })).toBlob();

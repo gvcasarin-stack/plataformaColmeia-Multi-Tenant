@@ -274,6 +274,8 @@ export interface Project {
   potencia_autotrafo?: string;
   atendimento_trafo_exclusivo?: string;
   potencia_trafo_exclusivo?: string;
+  demanda_contratada_kw?: string;
+  demanda_contratada_kwg?: string;
 
   // ✅ Cabeamento CA por inversor e cabeamento geral (agrupadas)
   cabo_quadro_ca_secao_mm2?: string;
