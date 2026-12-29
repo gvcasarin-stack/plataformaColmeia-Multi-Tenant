@@ -51,6 +51,8 @@ const CONFERIR_FIELDS = [
   'material_poste_padrao',
   // Energisa GD — Demanda Contratada (campos próprios, antes reaproveitavam carga_declarada_kw)
   'demanda_contratada_kw', 'demanda_contratada_kwg',
+  // Energisa GD — Fator de Potência do padrão de entrada (não é o do inversor)
+  'fator_potencia_padrao_entrada',
   // Logo escolhida para os documentos deste projeto (vazio = logo padrão da empresa)
   'logo_documentos_url',
 ];

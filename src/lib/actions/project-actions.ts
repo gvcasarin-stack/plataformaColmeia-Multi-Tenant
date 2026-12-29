@@ -2185,6 +2185,7 @@ export async function getProjectAction(projectId: string): Promise<{
 
       // Formulário GD Energisa - campos específicos
       numero_fases: data.numero_fases || undefined,
+      fator_potencia_padrao_entrada: data.fator_potencia_padrao_entrada || undefined,
       cabos_por_fase: data.cabos_por_fase || undefined,
       dps_ca_ka: data.dps_ca_ka || undefined,
       dps_cc_ka: data.dps_cc_ka || undefined,

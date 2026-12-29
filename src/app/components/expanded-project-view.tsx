@@ -453,6 +453,12 @@ export const ExpandedProjectView = ({
   const [isDragging, setIsDragging] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [itemToDelete, setItemToDelete] = useState<DeleteItem | null>(null);
+  // Exclusão em lote na Linha do Tempo (só admin): ids dos eventos marcados,
+  // último marcado (para Shift+clique marcar um intervalo) e progresso.
+  const [selectedTimelineIds, setSelectedTimelineIds] = useState<Set<string>>(new Set());
+  const [lastSelectedTimelineId, setLastSelectedTimelineId] = useState<string | null>(null);
+  const [isBulkDeleteDialogOpen, setIsBulkDeleteDialogOpen] = useState(false);
+  const [bulkDeleteProgress, setBulkDeleteProgress] = useState<{ done: number; total: number } | null>(null);
   const [editingComment, setEditingComment] = useState<EditingComment | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
@@ -549,6 +555,7 @@ export const ExpandedProjectView = ({
     numero_endereco_cliente: (project as any).numero_endereco_cliente || '',
     bairro_cliente: (project as any).bairro_cliente || '',
     numero_fases: (project as any).numero_fases || '',
+    fator_potencia_padrao_entrada: (project as any).fator_potencia_padrao_entrada || '',
     cabos_por_fase: (project as any).cabos_por_fase || '',
     dps_ca_ka: (project as any).dps_ca_ka || '',
     dps_cc_ka: (project as any).dps_cc_ka || '',
@@ -1718,6 +1725,158 @@ export const ExpandedProjectView = ({
     }
   };
 
+  // ── Linha do Tempo: eventos visíveis (mesmo filtro e ordem da lista) ──────────
+  const visibleTimelineEvents = timelineEvents
+    .filter((event) => {
+      // ✅ FILTRO: Ocultar comentários internos para clientes
+      if (event.type === 'comment' && event.visibility === 'internal') {
+        // ✅ CORREÇÃO: Verificar user.profile.role ao invés de user.role
+        const actualRole = user?.profile?.role || user?.role;
+        return actualRole !== 'client' && actualRole !== 'cliente';
+      }
+      return true;
+    })
+    .sort((a,b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+
+  // ── Exclusão em lote ──────────────────────────────────────────────────────────
+  // Só pode ser marcado o que já tem o botão "Excluir" individual: documentos com
+  // arquivo e os próprios comentários — mesmas regras, mesmas ações no servidor.
+  const isTimelineFileEvent = (event: TimelineEvent) =>
+    !!((event.type === 'document' || event.type === 'file_upload' || event.fileName) && event.fileUrl);
+  const isOwnTimelineComment = (event: TimelineEvent) =>
+    event.type === 'comment' && (event.userId === user?.id || event.user === (user?.profile?.full_name || user?.email));
+  const canBulkDeleteEvent = (event: TimelineEvent) =>
+    !!(isAdminPanel && event.id && (isTimelineFileEvent(event) || isOwnTimelineComment(event)));
+  const deletableTimelineEvents = visibleTimelineEvents.filter(canBulkDeleteEvent);
+  const selectedTimelineEvents = deletableTimelineEvents.filter(e => selectedTimelineIds.has(e.id!));
+  const isBulkDeleting = bulkDeleteProgress !== null;
+
+  const toggleTimelineSelection = (eventId: string, shiftKey: boolean) => {
+    const ids = deletableTimelineEvents.map(e => e.id!);
+    setSelectedTimelineIds(prev => {
+      const next = new Set(prev);
+      const willSelect = !prev.has(eventId);
+      if (shiftKey && lastSelectedTimelineId && ids.includes(lastSelectedTimelineId) && ids.includes(eventId)) {
+        const a = ids.indexOf(lastSelectedTimelineId), b = ids.indexOf(eventId);
+        for (let k = Math.min(a, b); k <= Math.max(a, b); k++) {
+          if (willSelect) next.add(ids[k]); else next.delete(ids[k]);
+        }
+      } else if (willSelect) {
+        next.add(eventId);
+      } else {
+        next.delete(eventId);
+      }
+      return next;
+    });
+    setLastSelectedTimelineId(eventId);
+  };
+
+  const clearTimelineSelection = () => {
+    setSelectedTimelineIds(new Set());
+    setLastSelectedTimelineId(null);
+  };
+
+  const handleBulkDeleteTimeline = async () => {
+    const items = selectedTimelineEvents;
+    if (!user || !project?.id || items.length === 0 || isBulkDeleting) return;
+
+    // Mesmos dados de usuário enviados pelos botões "Excluir" individuais
+    const userForFileAction = {
+      id: user.id,
+      uid: user.id,
+      email: user.email,
+      role: (user as any).profile?.role || user.role,
+      profile: (user as any).profile,
+      profileRole: (user as any).profile?.role
+    } as any;
+    const userForCommentAction = {
+      id: user.id,
+      uid: user.id,
+      email: user.email,
+      role: user.role,
+      profile: (user as any).profile,
+      profileRole: (user as any).profile?.role
+    } as any;
+
+    const deletedIds = new Set<string>();
+    const deletedFileUrls = new Set<string>();
+    const deletedCommentIds = new Set<string>();
+    const failures: string[] = [];
+
+    setBulkDeleteProgress({ done: 0, total: items.length });
+    // Um por vez: as ações leem e regravam a lista do projeto, em paralelo uma
+    // poderia desfazer a outra.
+    for (let k = 0; k < items.length; k++) {
+      const ev = items[k];
+      try {
+        if (!isTimelineFileEvent(ev)) {
+          const result = await deleteCommentAction(project.id, ev.id!, userForCommentAction);
+          if (result.error) throw new Error(result.error);
+          deletedIds.add(ev.id!);
+          deletedCommentIds.add(ev.id!);
+        } else if (ev.fileUrl) {
+          if (!deletedFileUrls.has(ev.fileUrl)) {
+            // Mesma resolução do caminho no armazenamento do botão individual
+            const resolvedFilePath =
+              ev.filePath ||
+              editedProject.files?.find(f => f.url === ev.fileUrl)?.path ||
+              editedProject.files?.find(f => (f as any).id === ev.fileId)?.path ||
+              undefined;
+            const result = await deleteFileAction(project.id, resolvedFilePath, ev.fileUrl, userForFileAction);
+            if (result.error) throw new Error(result.error);
+            deletedFileUrls.add(ev.fileUrl);
+          }
+          deletedIds.add(ev.id!);
+        }
+      } catch (error) {
+        devLog.error('[Timeline] Falha na exclusão em lote:', ev.id, error);
+        const label = !isTimelineFileEvent(ev) ? 'Comentário' : `Arquivo "${ev.fileName || 'sem nome'}"`;
+        failures.push(`${label}: ${error instanceof Error ? error.message : 'erro desconhecido'}`);
+      }
+      setBulkDeleteProgress({ done: k + 1, total: items.length });
+    }
+
+    if (deletedIds.size > 0) {
+      setTimelineEvents(prev => prev.filter(event =>
+        !(event.id && deletedIds.has(event.id)) && !(event.fileUrl && deletedFileUrls.has(event.fileUrl))
+      ));
+      setEditedProject(prev => ({
+        ...prev,
+        files: prev.files?.filter(f => !deletedFileUrls.has(f.url)),
+        comments: prev.comments?.filter(c => !deletedCommentIds.has(c.id))
+      }));
+      setEditingComment(null);
+    }
+    // Os que falharam continuam marcados, para tentar de novo
+    setSelectedTimelineIds(prev => {
+      const next = new Set(prev);
+      deletedIds.forEach(id => next.delete(id));
+      return next;
+    });
+    setBulkDeleteProgress(null);
+    setIsBulkDeleteDialogOpen(false);
+
+    if (failures.length === 0) {
+      toast({ title: "Sucesso", description: `${deletedIds.size} ${deletedIds.size === 1 ? 'item excluído' : 'itens excluídos'} da linha do tempo.` });
+    } else {
+      toast({
+        title: deletedIds.size > 0 ? `${deletedIds.size} excluído(s), ${failures.length} com erro` : "Erro ao excluir",
+        description: failures.slice(0, 3).join(' • ') + (failures.length > 3 ? ` • e mais ${failures.length - 3}` : ''),
+        variant: "destructive"
+      });
+    }
+
+    if (deletedFileUrls.size > 0) {
+      setTimeout(async () => {
+        try {
+          await refreshProjectAfterUpload();
+        } catch (refreshError) {
+          devLog.log('[Timeline] Refresh após exclusão em lote não executado:', refreshError);
+        }
+      }, 500);
+    }
+  };
+
   return (
     <div className="-m-6">
       {/* Conteúdo Principal com Abas - Alinhado com outras páginas */}
@@ -2758,17 +2917,51 @@ export const ExpandedProjectView = ({
                         {timelineEvents.length === 0 && (
                             <p className="text-gray-500 text-center py-4">Nenhum evento na linha do tempo ainda.</p>
                     )}
-                        {timelineEvents
-                          .filter((event) => {
-                            // ✅ FILTRO: Ocultar comentários internos para clientes
-                            if (event.type === 'comment' && event.visibility === 'internal') {
-                              // ✅ CORREÇÃO: Verificar user.profile.role ao invés de user.role
-                              const actualRole = user?.profile?.role || user?.role;
-                              return actualRole !== 'client' && actualRole !== 'cliente';
-                            }
-                            return true;
-                          })
-                          .sort((a,b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+                        {/* Barra de exclusão em lote — aparece ao marcar o primeiro evento */}
+                        {isAdminPanel && selectedTimelineEvents.length > 0 && (
+                          <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-lg border-2 border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 px-4 py-3 shadow-md">
+                            <div className="flex flex-wrap items-center gap-3">
+                              <span className="font-semibold text-red-800 dark:text-red-200">
+                                {selectedTimelineEvents.length} {selectedTimelineEvents.length === 1 ? 'selecionado' : 'selecionados'}
+                              </span>
+                              {selectedTimelineEvents.length < deletableTimelineEvents.length && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="text-xs"
+                                  disabled={isBulkDeleting}
+                                  onClick={() => setSelectedTimelineIds(new Set(deletableTimelineEvents.map(e => e.id!)))}
+                                >
+                                  Selecionar todos ({deletableTimelineEvents.length})
+                                </Button>
+                              )}
+                              <span className="hidden md:inline text-xs text-red-700/80 dark:text-red-300/80">
+                                Dica: Shift + clique marca um intervalo
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="text-xs"
+                                disabled={isBulkDeleting}
+                                onClick={clearTimelineSelection}
+                              >
+                                Cancelar
+                              </Button>
+                              <Button
+                                size="sm"
+                                className="text-xs bg-red-600 hover:bg-red-700 text-white"
+                                disabled={isBulkDeleting}
+                                onClick={() => setIsBulkDeleteDialogOpen(true)}
+                              >
+                                <Trash2 className="mr-1 h-3 w-3" />
+                                Excluir selecionados
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                        {visibleTimelineEvents
                           .map((event, index) => {
                             let iconComponent: React.ReactNode;
                             let iconBgColor: string;
@@ -2810,8 +3003,28 @@ export const ExpandedProjectView = ({
                                     break;
                             }
 
+                            const canSelectEvent = canBulkDeleteEvent(event);
+                            const isEventSelected = canSelectEvent && selectedTimelineIds.has(event.id!);
+
                             return (
-                                <div key={event.id || index} className="flex items-start space-x-4 p-5 bg-white dark:bg-gray-800 rounded-lg border-2 border-gray-200 dark:border-gray-700 shadow-lg hover:shadow-xl hover:border-gray-300 dark:hover:border-gray-600 transition-all duration-200">
+                                <div key={event.id || index} className={`flex items-start space-x-4 p-5 bg-white dark:bg-gray-800 rounded-lg border-2 shadow-lg hover:shadow-xl transition-all duration-200 ${isEventSelected ? 'border-red-400 dark:border-red-600 ring-2 ring-red-100 dark:ring-red-900/40' : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'}`}>
+                                    {/* Seleção para exclusão em lote (só admin, só eventos que já podem ser excluídos) */}
+                                    {isAdminPanel && (
+                                      <div className="flex-shrink-0 w-5 flex items-center justify-center h-12">
+                                        {canSelectEvent && (
+                                          <input
+                                            type="checkbox"
+                                            checked={isEventSelected}
+                                            disabled={isBulkDeleting}
+                                            onChange={() => { /* tratado no onClick (precisa do Shift) */ }}
+                                            onClick={(e) => toggleTimelineSelection(event.id!, e.shiftKey)}
+                                            className="h-4 w-4 cursor-pointer accent-red-600"
+                                            title="Selecionar para excluir (Shift + clique marca um intervalo)"
+                                            aria-label="Selecionar evento para excluir"
+                                          />
+                                        )}
+                                      </div>
+                                    )}
                                     {/* Círculo do Ícone - Maior e com mais contraste */}
                                     <div className={`flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center ${iconBgColor} shadow-md`}>
                                         {iconComponent}
@@ -3904,6 +4117,61 @@ export const ExpandedProjectView = ({
             >
               {isDeleting ? 'Excluindo...' : 'Excluir'}
             </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Confirmação da exclusão em lote da Linha do Tempo */}
+      <AlertDialog
+        open={isBulkDeleteDialogOpen}
+        onOpenChange={(open) => { if (!isBulkDeleting) setIsBulkDeleteDialogOpen(open); }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Excluir {selectedTimelineEvents.length} {selectedTimelineEvents.length === 1 ? 'item' : 'itens'}?
+            </AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-2 text-sm text-muted-foreground">
+                {(() => {
+                  const nArquivos = selectedTimelineEvents.filter(isTimelineFileEvent).length;
+                  const nComentarios = selectedTimelineEvents.length - nArquivos;
+                  const partes = [
+                    nArquivos > 0 ? `${nArquivos} ${nArquivos === 1 ? 'documento' : 'documentos'}` : '',
+                    nComentarios > 0 ? `${nComentarios} ${nComentarios === 1 ? 'comentário' : 'comentários'}` : '',
+                  ].filter(Boolean).join(' e ');
+                  return <p>Serão excluídos {partes} da linha do tempo. Os arquivos também são apagados do armazenamento. Esta ação não pode ser desfeita.</p>;
+                })()}
+                <ul className="max-h-40 overflow-y-auto rounded border border-gray-200 dark:border-gray-700 px-3 py-2 text-xs space-y-1">
+                  {selectedTimelineEvents.map(e => (
+                    <li key={e.id} className="truncate">
+                      {!isTimelineFileEvent(e)
+                        ? `Comentário: ${(e.content || '').slice(0, 80) || '(sem texto)'}`
+                        : `Arquivo: ${e.fileName || 'sem nome'}`}
+                    </li>
+                  ))}
+                </ul>
+                {bulkDeleteProgress && (
+                  <p className="font-medium text-red-700 dark:text-red-300">
+                    Excluindo {bulkDeleteProgress.done} de {bulkDeleteProgress.total}...
+                  </p>
+                )}
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isBulkDeleting}>Cancelar</AlertDialogCancel>
+            <Button
+              disabled={isBulkDeleting || selectedTimelineEvents.length === 0}
+              onClick={handleBulkDeleteTimeline}
+              className="bg-red-500 hover:bg-red-600 text-white"
+            >
+              {isBulkDeleting ? (
+                <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Excluindo...</>
+              ) : (
+                <>Excluir {selectedTimelineEvents.length}</>
+              )}
+            </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

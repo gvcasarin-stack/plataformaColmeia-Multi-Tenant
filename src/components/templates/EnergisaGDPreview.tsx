@@ -614,7 +614,7 @@ export function EnergisaGDPreview({ projectData = {} }: EnergisaGDPreviewProps) 
           </tr>
           <tr>
             <td colSpan={2} style={VALC}>{get('disjuntor_corrente_a')}</td>
-            <td colSpan={4} style={VALC}>{get('inversores_fator_potencia')}</td>
+            <td colSpan={4} style={VALC}>{get('fator_potencia_padrao_entrada')}</td>
             <td colSpan={3} style={VALC}>{get('demanda_contratada_kw')}</td>
             <td colSpan={2} style={VALC} rowSpan={3}>{get('dps_ca_ka')}</td>
             <td colSpan={2} style={VALC} rowSpan={3}>{get('disjuntor_ca_corrente_a')}</td>
@@ -640,7 +640,7 @@ export function EnergisaGDPreview({ projectData = {} }: EnergisaGDPreviewProps) 
             <td colSpan={3} style={{ ...LBL, textAlign: 'center' }}>Y (LAT)</td>
           </tr>
           <tr>
-            <td colSpan={3} style={VALC}>{get('coord_utm_fuso') || ' '}</td>
+            <td colSpan={3} style={VALC}>{String(get('coord_utm_fuso')).toUpperCase() || ' '}</td>
             <td colSpan={4} style={VALC}>{get('coord_utm_x') || ' '}</td>
             <td colSpan={3} style={VALC}>{get('coord_utm_y') || ' '}</td>
           </tr>
@@ -933,7 +933,7 @@ export function EnergisaGDPreview({ projectData = {} }: EnergisaGDPreviewProps) 
               <tr><td style={LBL}>Bairro:</td><td style={VAL}>{get('bairro_cliente')}</td></tr>
               <tr><td style={LBL}>Cidade:</td><td style={VAL}>{get('client_city').toUpperCase()}</td></tr>
               <tr><td style={LBL}>CEP:</td><td style={VAL}>{get('cliente_cep')}</td></tr>
-              <tr><td style={LBL}>Fuso:</td><td style={VAL}>{get('coord_utm_fuso')}</td></tr>
+              <tr><td style={LBL}>Fuso:</td><td style={VAL}>{String(get('coord_utm_fuso')).toUpperCase()}</td></tr>
               <tr><td style={LBL}>Latitude (X):</td><td style={VAL}>{get('coord_utm_x')}</td></tr>
               <tr><td style={LBL}>Longitude (Y):</td><td style={VAL}>{get('coord_utm_y')}</td></tr>
             </tbody>

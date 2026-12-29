@@ -157,7 +157,7 @@ export function FormularioRegistroANEELPDF({ projectData = {}, scale = 1 }: Form
             </View>
           </View>
           <Row label="Município/UF da UC com GD:" value={municipio} />
-          <Row label="Endereço da UC com GD:" value={endereco} />
+          <Row label="Endereço da UC com GD:" value={endereco.toUpperCase()} />
           <Row label="CEP da UC com GD:" value={get('cliente_cep')} />
 
           <Text style={s.subhead}>Coordenadas Geodésicas (SIRGAS2000) da localização da usina em Grau, Minuto e Segundo:</Text>

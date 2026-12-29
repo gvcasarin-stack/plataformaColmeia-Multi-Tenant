@@ -263,6 +263,7 @@ export interface Project {
 
   // ✅ Formulário GD Energisa - campos específicos
   numero_fases?: string;
+  fator_potencia_padrao_entrada?: string;
   cabos_por_fase?: string;
   dps_ca_ka?: string;
   dps_cc_ka?: string;

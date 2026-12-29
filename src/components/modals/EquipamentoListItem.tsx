@@ -29,6 +29,25 @@ function s2s(v: string | null | undefined): string {
   return v || '';
 }
 
+// DHT/THD de corrente é um limite máximo ("< 3"), mas o acervo técnico guarda
+// só o número. parseFloat("< 3") dá NaN, então o "<" precisa ser ignorado ao
+// converter para o acervo (senão vira null e o item aparece "desatualizado").
+function parseDhtNum(v: string | undefined | null): number | null {
+  const n = parseFloat(String(v || '').replace(/^[\s<≤]+/, '').replace(',', '.'));
+  return isNaN(n) ? null : n;
+}
+
+// Ao puxar do acervo, preserva o texto atual do projeto (ex: "< 3") quando ele
+// já corresponde ao número do acervo, ou quando o acervo não tem o valor.
+function dhtFromCatalog(catVal: number | string | null | undefined, atual: string | undefined): string {
+  const atualTxt = atual || '';
+  if (catVal === null || catVal === undefined || catVal === '') return atualTxt || '< 3';
+  const n = typeof catVal === 'number' ? catVal : parseFloat(String(catVal).replace(',', '.'));
+  if (isNaN(n)) return atualTxt || '< 3';
+  if (parseDhtNum(atualTxt) === n) return atualTxt;
+  return `< ${n2s(n)}`;
+}
+
 // Sugere o disjuntor comercial mais próximo de 25% de margem de segurança
 // acima da corrente nominal informada (NBR 5410). 30 A e 60 A ficam de fora
 // da lista porque 32 A e 63 A são os valores realmente comerciais da série
@@ -363,7 +382,7 @@ export function EquipamentoListItem(props: Props) {
         tipo_conexao_rede_ca: s2s(cat.tipo_conexao_saida),
         fator_potencia: s2s(cat.fator_potencia),
         rendimento: n2s(cat.rendimento),
-        dht_corrente: n2s(cat.dht_corrente),
+        dht_corrente: dhtFromCatalog(cat.dht_corrente, (props.item as InversorItem).dht_corrente),
         // Mantém campos de proteção e cabeamento do item atual
         disjuntor_ca_corrente_a: (props.item as InversorItem).disjuntor_ca_corrente_a || '',
         disjuntor_ca_polos: (props.item as InversorItem).disjuntor_ca_polos || '',
@@ -658,7 +677,7 @@ export function EquipamentoListItem(props: Props) {
           tipo_conexao_saida: inv.tipo_conexao_saida || null,
           fator_potencia: inv.fator_potencia || null,
           rendimento: parseN(inv.rendimento),
-          dht_corrente: parseN(inv.dht_corrente),
+          dht_corrente: parseDhtNum(inv.dht_corrente),
         };
   }
 
@@ -1061,7 +1080,7 @@ export function EquipamentoListItem(props: Props) {
                 <div className="grid grid-cols-2 gap-2">
                   <Field label="Rendimento (%)" value={inv.rendimento || ''} onChange={v => updateField('rendimento', v)} suffix="%" placeholder="98" />
                   <Field label="DHT corrente (%)" value={inv.dht_corrente || ''} onChange={v => updateField('dht_corrente', v)} suffix="%" placeholder="3" />
-                  <Field label="Fator de potência" value={inv.fator_potencia || ''} onChange={v => updateField('fator_potencia', v)} placeholder="1" />
+                  <Field label="Fator de potência do inversor" value={inv.fator_potencia || ''} onChange={v => updateField('fator_potencia', v)} placeholder="1" />
                 </div>
               </div>
               <div>

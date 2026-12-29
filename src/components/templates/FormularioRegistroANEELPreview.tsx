@@ -188,7 +188,7 @@ export function FormularioRegistroANEELPreview({ projectData = {} }: FormularioR
                   </td>
                 </tr>
                 <tr><td style={LBL}>Município/UF da UC com GD:</td><td style={VAL}>{municipio}</td></tr>
-                <tr><td style={LBL}>Endereço da UC com GD:</td><td style={VAL}>{endereco}</td></tr>
+                <tr><td style={LBL}>Endereço da UC com GD:</td><td style={VAL}>{endereco.toUpperCase()}</td></tr>
                 <tr><td style={LBL}>CEP da UC com GD:</td><td style={VAL}>{get('cliente_cep')}</td></tr>
 
                 <tr><td style={SUBHEAD} colSpan={2}>Coordenadas Geodésicas (SIRGAS2000) da localização da usina em Grau, Minuto e Segundo:</td></tr>

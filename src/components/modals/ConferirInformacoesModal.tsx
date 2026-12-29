@@ -485,6 +485,7 @@ const FIELD_DEFINITIONS: FieldDef[] = [
   // Energisa GD — pacote de 6 folhas (Formulário de Orçamento de Conexão, Relação de Carga,
   // Checklist, Memorial Descritivo, Ajustes de Proteções, Diagrama Unifilar)
   { key: 'numero_fases', label: 'N° de Fases', type: 'select', required: false, options: [{ value: '1', label: '1' }, { value: '2', label: '2' }, { value: '3', label: '3' }], group: 'Energisa GD', onlyForDistribuidoras: ['Energisa'] },
+  { key: 'fator_potencia_padrao_entrada', label: 'Fator de potência do padrão de entrada', type: 'text', required: false, group: 'Energisa GD', onlyForDistribuidoras: ['Energisa'] },
   { key: 'cabos_por_fase', label: 'Cabos por Fase', type: 'text', required: false, defaultValue: '1', group: 'Energisa GD', onlyForDistribuidoras: ['Energisa'] },
   { key: 'dps_ca_ka', label: 'DPS CA (kA)', type: 'text', required: false, group: 'Energisa GD', onlyForDistribuidoras: ['Energisa'] },
   { key: 'dps_cc_ka', label: 'DPS CC (kA)', type: 'text', required: false, group: 'Energisa GD', onlyForDistribuidoras: ['Energisa'] },
@@ -608,7 +609,7 @@ const FIELD_DEFINITIONS: FieldDef[] = [
   { key: 'tipo_conexao_rede_ca', label: 'Tipo de Conexão', type: 'select', required: true, options: [{ value: 'Monofásico', label: 'Monofásico' }, { value: 'Trifásico', label: 'Trifásico' }], group: 'Inversores Fotovoltaicos' },
   { key: 'disjuntor_ca_corrente_a', label: 'Disjuntor CA de Proteção — Corrente (A)', type: 'default_with_custom', required: true, suffix: 'A', options: [{ value: '10', label: '10 A' }, { value: '16', label: '16 A' }, { value: '20', label: '20 A' }, { value: '25', label: '25 A' }, { value: '30', label: '30 A' }, { value: '32', label: '32 A' }, { value: '40', label: '40 A' }, { value: '50', label: '50 A' }, { value: '60', label: '60 A' }, { value: '63', label: '63 A' }, { value: '70', label: '70 A' }, { value: '80', label: '80 A' }, { value: '100', label: '100 A' }, { value: '125', label: '125 A' }, { value: '150', label: '150 A' }, { value: '175', label: '175 A' }, { value: '200', label: '200 A' }, { value: '250', label: '250 A' }], defaultValue: (fields) => { const i = parseFloat(String(fields.inversores_corrente_nominal || '0')); if (i <= 0) return ''; const nearest = sugerirDisjuntorComercial(i); return nearest !== undefined ? String(nearest) : ''; }, group: 'Inversores Fotovoltaicos', help: 'Calculado automaticamente como 1,25x a corrente nominal do inversor, arredondado para o disjuntor comercial mais próximo.' },
   { key: 'disjuntor_ca_polos', label: 'Disjuntor CA de Proteção — Nº de Polos', type: 'select', required: true, options: [{ value: '1', label: '1' }, { value: '2', label: '2' }, { value: '3', label: '3' }], group: 'Inversores Fotovoltaicos' },
-  { key: 'inversores_fator_potencia', label: 'Fator de Potência', type: 'default_with_custom', required: true, defaultValue: '1 (Ajustável)', group: 'Inversores Fotovoltaicos' },
+  { key: 'inversores_fator_potencia', label: 'Fator de Potência do Inversor', type: 'default_with_custom', required: true, defaultValue: '1 (Ajustável)', group: 'Inversores Fotovoltaicos' },
   { key: 'inversores_rendimento', label: 'Eficiência máxima (%)', type: 'default_with_custom', required: true, suffix: '%', defaultValue: '97,60', group: 'Inversores Fotovoltaicos' },
   { key: 'inversores_dht_corrente', label: 'THD de corrente (%)', type: 'default_with_custom', required: true, defaultValue: '< 3', group: 'Inversores Fotovoltaicos' },
 
@@ -635,7 +636,7 @@ const FIELD_DEFINITIONS: FieldDef[] = [
   { key: 'disjuntor_polos', label: 'Disjuntor — Nº de Polos', icon: <Plug className="h-3.5 w-3.5" />, type: 'select', required: true, options: [{ value: '1', label: '1' }, { value: '2', label: '2' }, { value: '3', label: '3' }], group: 'Padrão de Entrada' },
   { key: 'disjuntor_corrente_a', label: 'Disjuntor — Corrente (A)', icon: <Plug className="h-3.5 w-3.5" />, type: 'select', required: true, options: [{ value: '10', label: '10 A' }, { value: '16', label: '16 A' }, { value: '20', label: '20 A' }, { value: '25', label: '25 A' }, { value: '30', label: '30 A' }, { value: '32', label: '32 A' }, { value: '40', label: '40 A' }, { value: '50', label: '50 A' }, { value: '60', label: '60 A' }, { value: '63', label: '63 A' }, { value: '70', label: '70 A' }, { value: '80', label: '80 A' }, { value: '100', label: '100 A' }, { value: '125', label: '125 A' }, { value: '150', label: '150 A' }, { value: '175', label: '175 A' }, { value: '200', label: '200 A' }, { value: '250', label: '250 A' }], group: 'Padrão de Entrada' },
   { key: 'potencia_disponibilizada_kw', label: 'Potência Disponibilizada — PD (kW)', icon: <Zap className="h-3.5 w-3.5" />, type: 'number', required: true, suffix: 'kW', group: 'Padrão de Entrada' },
-  { key: 'disjuntor_tensao_v', label: 'Disjuntor — Tensão (V)', type: 'select_or_custom', required: true, suffix: 'V', options: [{ value: '415', label: '415 V' }, { value: 'outro', label: 'Outro' }], group: 'Padrão de Entrada' },
+  { key: 'disjuntor_tensao_v', label: 'Disjuntor — Tensão (V)', type: 'select_or_custom', required: true, suffix: 'V', defaultValue: '415', options: [{ value: '415', label: '415 V' }, { value: 'outro', label: 'Outro' }], group: 'Padrão de Entrada' },
   { key: 'secao_fase_rl_mm2', label: 'Ramal de Ligação — Seção Condutores Fase (mm²)', type: 'select', required: true, suffix: 'mm²', options: [{ value: '1,5', label: '1,5 mm²' }, { value: '2,5', label: '2,5 mm²' }, { value: '4', label: '4 mm²' }, { value: '6', label: '6 mm²' }, { value: '10', label: '10 mm²' }, { value: '16', label: '16 mm²' }, { value: '25', label: '25 mm²' }, { value: '35', label: '35 mm²' }, { value: '50', label: '50 mm²' }, { value: '70', label: '70 mm²' }, { value: '95', label: '95 mm²' }, { value: '120', label: '120 mm²' }, { value: '150', label: '150 mm²' }, { value: '185', label: '185 mm²' }, { value: '240', label: '240 mm²' }, { value: '300', label: '300 mm²' }, { value: '400', label: '400 mm²' }, { value: '500', label: '500 mm²' }], group: 'Padrão de Entrada' },
   { key: 'secao_neutro_rl_mm2', label: 'Ramal de Ligação — Seção Condutor Neutro (mm²)', type: 'select', required: true, suffix: 'mm²', options: [{ value: '1,5', label: '1,5 mm²' }, { value: '2,5', label: '2,5 mm²' }, { value: '4', label: '4 mm²' }, { value: '6', label: '6 mm²' }, { value: '10', label: '10 mm²' }, { value: '16', label: '16 mm²' }, { value: '25', label: '25 mm²' }, { value: '35', label: '35 mm²' }, { value: '50', label: '50 mm²' }, { value: '70', label: '70 mm²' }, { value: '95', label: '95 mm²' }, { value: '120', label: '120 mm²' }, { value: '150', label: '150 mm²' }, { value: '185', label: '185 mm²' }, { value: '240', label: '240 mm²' }, { value: '300', label: '300 mm²' }, { value: '400', label: '400 mm²' }, { value: '500', label: '500 mm²' }], group: 'Padrão de Entrada' },
   { key: 'secao_fase_mm2', label: 'Ramal de Entrada — Seção Condutores Fase (mm²)', type: 'select', required: true, suffix: 'mm²', options: [{ value: '1,5', label: '1,5 mm²' }, { value: '2,5', label: '2,5 mm²' }, { value: '4', label: '4 mm²' }, { value: '6', label: '6 mm²' }, { value: '10', label: '10 mm²' }, { value: '16', label: '16 mm²' }, { value: '25', label: '25 mm²' }, { value: '35', label: '35 mm²' }, { value: '50', label: '50 mm²' }, { value: '70', label: '70 mm²' }, { value: '95', label: '95 mm²' }, { value: '120', label: '120 mm²' }, { value: '150', label: '150 mm²' }, { value: '185', label: '185 mm²' }, { value: '240', label: '240 mm²' }, { value: '300', label: '300 mm²' }, { value: '400', label: '400 mm²' }, { value: '500', label: '500 mm²' }], group: 'Padrão de Entrada' },
@@ -1155,6 +1156,13 @@ export function ConferirInformacoesModal({ open, onClose, fields, onSave, projec
     setLocalFields(prev => {
       const updates: Record<string, any> = {};
       for (const field of FIELD_DEFINITIONS) {
+        // Seletor com padrão fixo (ex: Disjuntor — Tensão = 415 V): só preenche se vazio
+        if (field.type === 'select_or_custom') {
+          if (typeof field.defaultValue !== 'string' || !field.defaultValue) continue;
+          const cur = prev[field.key];
+          if (cur === undefined || cur === null || cur === '') updates[field.key] = field.defaultValue;
+          continue;
+        }
         if (field.type !== 'default_with_custom') continue;
         if (field.key === 'cabo_cc_capacidade_corrente_a') continue; // recalculado em efeito próprio abaixo
         if (field.key === 'numero_hastes') continue; // recalculado em efeito próprio abaixo
@@ -1201,6 +1209,26 @@ export function ConferirInformacoesModal({ open, onClose, fields, onSave, projec
       const defaultVal = getNumeroHastesEnergisa(prev);
       if (defaultVal === undefined || defaultVal === '' || defaultVal === prev.numero_hastes) return prev;
       return { ...prev, numero_hastes: defaultVal };
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, localFields.tipo_conexao]);
+
+  // Auto-fill do "N° de Fases" (Energisa GD) a partir do Tipo de Conexão:
+  // Monofásico = 1, Bifásico = 2, Trifásico = 3. Ao abrir o modal só preenche
+  // se estiver vazio (não sobrescreve valor já salvo); quando o Tipo de Conexão
+  // é alterado em relação ao salvo, acompanha a nova escolha. Continua editável.
+  useEffect(() => {
+    if (!open) return;
+    setLocalFields(prev => {
+      const tipo = prev.tipo_conexao;
+      const fases = tipo === 'Monofásico' ? '1' : tipo === 'Bifásico' ? '2' : tipo === 'Trifásico' ? '3' : '';
+      if (!fases) return prev;
+      const changed = (tipo || '') !== (fields.tipo_conexao || '');
+      const cur = prev.numero_fases;
+      const isEmpty = cur === undefined || cur === null || cur === '';
+      if (!changed && !isEmpty) return prev;
+      if (cur === fases) return prev;
+      return { ...prev, numero_fases: fases };
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, localFields.tipo_conexao]);

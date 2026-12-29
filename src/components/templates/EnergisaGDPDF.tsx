@@ -640,7 +640,7 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
           </View>
           <View style={s.row} wrap={false}>
             <Text style={[s.valc, w16(2)]}>{get('disjuntor_corrente_a')}</Text>
-            <Text style={[s.valc, w16(4)]}>{get('inversores_fator_potencia')}</Text>
+            <Text style={[s.valc, w16(4)]}>{get('fator_potencia_padrao_entrada')}</Text>
             <Text style={[s.valc, w16(3)]}>{get('demanda_contratada_kw')}</Text>
             <Text style={[s.valc, w16(2)]}>{get('dps_ca_ka')}</Text>
             <Text style={[s.valc, w16(2)]}>{get('disjuntor_ca_corrente_a')}</Text>
@@ -674,7 +674,7 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
                 <Text style={[s.lbl, { width: '30%', textAlign: 'center', borderTopWidth: B, borderColor: BC }]}>Y (LAT)</Text>
               </View>
               <View style={s.row}>
-                <Text style={[s.valc, { width: '30%' }]}>{get('coord_utm_fuso') || ' '}</Text>
+                <Text style={[s.valc, { width: '30%' }]}>{String(get('coord_utm_fuso')).toUpperCase() || ' '}</Text>
                 <Text style={[s.valc, { width: '40%' }]}>{get('coord_utm_x') || ' '}</Text>
                 <Text style={[s.valc, { width: '30%' }]}>{get('coord_utm_y') || ' '}</Text>
               </View>
@@ -998,7 +998,7 @@ export function EnergisaGDPDF({ projectData = {} }: EnergisaGDPDFProps) {
                 ['Bairro:', get('bairro_cliente'), false],
                 ['Cidade:', get('client_city').toUpperCase(), false],
                 ['CEP:', get('cliente_cep'), false],
-                ['Fuso:', get('coord_utm_fuso'), false],
+                ['Fuso:', String(get('coord_utm_fuso')).toUpperCase(), false],
                 ['Latitude (X):', get('coord_utm_x'), false],
                 ['Longitude (Y):', get('coord_utm_y'), false],
               ].map(([lbl, val], i) => (
