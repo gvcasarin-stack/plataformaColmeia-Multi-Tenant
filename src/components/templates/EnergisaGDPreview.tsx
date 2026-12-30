@@ -105,10 +105,11 @@ function getContatoEnergisa(uf: string): ContatoEnergisa {
   return CONTATOS_ENERGISA_POR_UF[String(uf || '').toUpperCase()] || CONTATO_ENERGISA_PADRAO;
 }
 
-function SheetLabel({ n }: { n: number }) {
+function SheetLabel({ n, pdfCompact }: { n: number; pdfCompact?: boolean }) {
   return (
     // data-pdf-sheet: marca o início de cada folha para o PDF gerado no servidor (/api/pdf/html)
-    <div data-pdf-sheet="" style={{ fontSize: '8pt', color: '#888', marginTop: '28px', marginBottom: '2px' }}>
+    // data-pdf-compact: no PDF, linhas das tabelas mais baixas para a folha ocupar a página deitada inteira
+    <div data-pdf-sheet="" data-pdf-compact={pdfCompact ? '' : undefined} style={{ fontSize: '8pt', color: '#888', marginTop: '28px', marginBottom: '2px' }}>
       Folha {n} de 7
     </div>
   );
@@ -542,7 +543,7 @@ export function EnergisaGDPreview({ projectData = {} }: EnergisaGDPreviewProps) 
     <div style={{ fontFamily: 'Arial, sans-serif', fontSize: '8.5pt', color: '#000', maxWidth: '1300px', margin: '0 auto', padding: '8px' }}>
 
       {/* Folha 5: Memorial Descritivo UFV-Solar */}
-      <SheetLabel n={5} />
+      <SheetLabel n={5} pdfCompact />
       <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '6px' }}>
         <img src="/images/logo-grupo-energisa.png" alt="Grupo Energisa" style={{ width: '88px', height: 'auto', display: 'block' }} />
         <div style={{ flex: 1, textAlign: 'center', fontSize: '12pt', fontWeight: 800 }}>MEMORIAL DESCRITIVO DE GERAÇÃO DISTRIBUÍDA UFV-SOLAR</div>

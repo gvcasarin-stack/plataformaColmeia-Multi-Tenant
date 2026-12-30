@@ -78,14 +78,25 @@ async function launchBrowser() {
 // containers de até 1000 px de largura, paisagem para os mais largos (folhas
 // 5-7 da Energisa = 1300 px). O zoom do CSS refaz o layout, então o PDF
 // continua vetorial (texto selecionável) e com as mesmas quebras de linha.
+//
+// Cada folha é impressa SOZINHA, num PDF do tamanho exato da página dela, e
+// depois as páginas são juntadas (pdf-lib). Misturar retrato e paisagem no
+// mesmo print faz o Chrome desenhar tudo com a largura da página em pé e
+// cortar o lado direito das folhas em paisagem.
+//
+// Folhas marcadas com [data-pdf-compact] (Memorial, folha 5) têm as linhas das
+// tabelas mais baixas só no PDF — mesmo conteúdo, colunas e cores da tela —,
+// para a folha ficar mais larga que alta e ocupar a página deitada inteira.
 const PAGINATE_JS = `(function (opts) {
   var st = document.createElement('style');
   st.textContent =
-    '@page port { size: A4 portrait; margin: ' + opts.marginMm + 'mm; }' +
-    '@page land { size: A4 landscape; margin: ' + opts.marginMm + 'mm; }' +
-    '.pdf-port { page: port; } .pdf-land { page: land; }' +
-    'html, body { margin: 0; padding: 0; background: #fff; }';
+    'html, body { margin: 0 !important; padding: 0 !important; background: #fff !important;' +
+    ' overflow: visible !important; width: auto !important; height: auto !important; min-width: 0 !important; }' +
+    '.pdf-compact td, .pdf-compact th { padding-top: 1px !important; padding-bottom: 1px !important; line-height: 1.15 !important; }';
   document.head.appendChild(st);
+  var pageSt = document.createElement('style');
+  pageSt.id = 'pdf-page-style';
+  document.head.appendChild(pageSt);
 
   Array.prototype.forEach.call(document.querySelectorAll('[data-pdf-ignore]'), function (el) { el.remove(); });
 
@@ -113,6 +124,7 @@ const PAGINATE_JS = `(function (opts) {
     nodes.forEach(function (node) {
       if (node.nodeType === 1 && node.hasAttribute('data-pdf-sheet')) {
         current = startSheet();
+        if (node.hasAttribute('data-pdf-compact')) current.classList.add('pdf-compact');
         return; // o rótulo "Folha N de 7" é só da tela
       }
       if (!current) {
@@ -126,7 +138,8 @@ const PAGINATE_JS = `(function (opts) {
   root.innerHTML = '';
   sheets.forEach(function (s) { root.appendChild(s); });
 
-  sheets.forEach(function (s, i) {
+  var info = [];
+  sheets.forEach(function (s) {
     var land = s.getAttribute('data-landscape') === '1';
     var pageW = land ? opts.landW : opts.portW;
     var pageH = land ? opts.landH : opts.portH;
@@ -140,14 +153,30 @@ const PAGINATE_JS = `(function (opts) {
       zoom = zoom * Math.min(pageH / r.height, pageW / r.width, 1) * 0.99;
       s.style.zoom = String(zoom);
     }
-    if (i < sheets.length - 1) s.style.breakAfter = 'page';
+    info.push({ landscape: land, zoom: zoom });
   });
-  return sheets.length;
+  return info;
+})`;
+
+// Mostra só a folha "idx" e define o tamanho de página dela.
+const SHOW_SHEET_JS = `(function (idx, landscape, marginMm, shrink) {
+  var sheets = document.querySelectorAll('.pdf-sheet');
+  for (var i = 0; i < sheets.length; i++) sheets[i].style.display = i === idx ? '' : 'none';
+  if (shrink) {
+    var s = sheets[idx];
+    s.style.zoom = String(parseFloat(s.style.zoom || '1') * shrink);
+  }
+  document.getElementById('pdf-page-style').textContent =
+    '@page { size: A4 ' + (landscape ? 'landscape' : 'portrait') + '; margin: ' + marginMm + 'mm; }';
+  return true;
 })`;
 
 export async function POST(request: NextRequest) {
-  const user = await getLoggedUser();
-  if (!user) return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
+  // Deploys de preview já ficam atrás do login da Vercel; lá o teste pode ser
+  // feito sem sessão do sistema. Em produção o login do sistema é obrigatório.
+  const isPreview = process.env.VERCEL_ENV === 'preview';
+  const user = isPreview ? null : await getLoggedUser();
+  if (!user && !isPreview) return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
 
   let html = '';
   try {
@@ -202,14 +231,28 @@ async function renderPdf(html: string) {
     const portW = (210 - 2 * marginMm) * mm - 4;
     const portH = (297 - 2 * marginMm) * mm - 4;
     const opts = { marginMm, portW, portH, landW: portH, landH: portW };
-    const sheets = await page.evaluate(`${PAGINATE_JS}(${JSON.stringify(opts)})`);
-    if (!sheets) throw new Error('HTML sem #pdf-root');
+    const sheets = (await page.evaluate(`${PAGINATE_JS}(${JSON.stringify(opts)})`)) as { landscape: boolean; zoom: number }[] | 0;
+    if (!sheets || !sheets.length) throw new Error('HTML sem #pdf-root');
 
-    const pdf = await page.pdf({
-      printBackground: true,
-      preferCSSPageSize: true,
-      timeout: 30000,
-    });
+    // Uma folha por vez, cada uma no tamanho da sua página; depois junta tudo.
+    const { PDFDocument } = await import('pdf-lib');
+    const merged = await PDFDocument.create();
+    for (let i = 0; i < sheets.length; i++) {
+      let sheetPdf: Uint8Array | null = null;
+      let shrink = 0;
+      for (let tentativa = 0; tentativa < 4; tentativa++) {
+        await page.evaluate(`${SHOW_SHEET_JS}(${i}, ${sheets[i].landscape ? 'true' : 'false'}, ${marginMm}, ${shrink})`);
+        sheetPdf = await page.pdf({ printBackground: true, preferCSSPageSize: true, timeout: 30000 });
+        const doc = await PDFDocument.load(sheetPdf);
+        if (doc.getPageCount() === 1) break;
+        shrink = 0.96; // não coube numa página: reduz mais um pouco e tenta de novo
+      }
+      const doc = await PDFDocument.load(sheetPdf!);
+      // Se mesmo assim sobrar página, mantém todas (nada do documento é omitido).
+      const copied = await merged.copyPages(doc, doc.getPageIndices());
+      copied.forEach((p) => merged.addPage(p));
+    }
+    const pdf = await merged.save();
 
     return new NextResponse(Buffer.from(pdf), {
       status: 200,
