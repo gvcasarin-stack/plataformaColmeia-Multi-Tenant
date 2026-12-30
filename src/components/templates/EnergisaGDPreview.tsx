@@ -107,7 +107,8 @@ function getContatoEnergisa(uf: string): ContatoEnergisa {
 
 function SheetLabel({ n }: { n: number }) {
   return (
-    <div style={{ fontSize: '8pt', color: '#888', marginTop: '28px', marginBottom: '2px' }}>
+    // data-pdf-sheet: marca o início de cada folha para o PDF gerado no servidor (/api/pdf/html)
+    <div data-pdf-sheet="" style={{ fontSize: '8pt', color: '#888', marginTop: '28px', marginBottom: '2px' }}>
       Folha {n} de 7
     </div>
   );
@@ -211,17 +212,15 @@ export function EnergisaGDPreview({ projectData = {} }: EnergisaGDPreviewProps) 
   const handleGeneratePdf = async () => {
     setDownloading(true);
     try {
-      const { pdf } = await import('@react-pdf/renderer');
-      const { EnergisaGDPDF } = await import('./EnergisaGDPDF');
-      const React = await import('react');
+      // PDF gerado no servidor a partir desta mesma pré-visualização (fica
+      // idêntico à tela); se o servidor falhar, cai no PDF antigo (@react-pdf).
+      const { gerarEnergisaGDPdf } = await import('@/lib/utils/htmlPdfServer');
       const clientName = projectData?.nomeClienteFinal || 'projeto';
       const ucNumero = projectData?.conta_contrato;
       const filename = ucNumero
         ? `${clientName}_UC_${ucNumero}.pdf`
         : `Formulário GD Energisa - ${clientName}.pdf`;
-      const blob = await pdf(
-        React.createElement(EnergisaGDPDF, { projectData })
-      ).toBlob();
+      const { blob } = await gerarEnergisaGDPdf(projectData);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -241,7 +240,7 @@ export function EnergisaGDPreview({ projectData = {} }: EnergisaGDPreviewProps) 
     <>
     <div style={{ fontFamily: 'Arial, sans-serif', fontSize: '8.5pt', color: '#000', maxWidth: '900px', margin: '0 auto', padding: '8px' }}>
 
-      <div className="mb-8 flex justify-center">
+      <div data-pdf-ignore="" className="mb-8 flex justify-center">
         <Button
           onClick={handleGeneratePdf}
           disabled={downloading}
@@ -993,7 +992,7 @@ export function EnergisaGDPreview({ projectData = {} }: EnergisaGDPreviewProps) 
         <span>V6</span>
       </div>
 
-      <div className="mt-8 flex justify-center">
+      <div data-pdf-ignore="" className="mt-8 flex justify-center">
         <Button
           onClick={handleGeneratePdf}
           disabled={downloading}

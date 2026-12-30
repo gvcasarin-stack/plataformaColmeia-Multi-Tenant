@@ -71,8 +71,11 @@ export async function gerarTodosDocumentosZip(
         ? `${energisaCliente}_UC_${energisaUc}.pdf`
         : `Formulário GD Energisa - ${energisaCliente}.pdf`,
       gerar: async () => {
-        const { EnergisaGDPDF } = await import('@/components/templates/EnergisaGDPDF');
-        return pdf(React.createElement(EnergisaGDPDF, { projectData })).toBlob();
+        // Mesmo caminho do download individual: PDF do servidor a partir da
+        // pré-visualização, com o PDF antigo (@react-pdf) como reserva.
+        const { gerarEnergisaGDPdf } = await import('@/lib/utils/htmlPdfServer');
+        const { blob } = await gerarEnergisaGDPdf(projectData);
+        return blob;
       },
     });
   } else if (!isCPFL) {
