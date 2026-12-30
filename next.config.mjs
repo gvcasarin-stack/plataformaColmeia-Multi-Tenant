@@ -34,9 +34,6 @@ const nextConfig = {
   experimental: {
     // Chrome sem tela usado por /api/pdf/html (PDF a partir da pré-visualização)
     serverComponentsExternalPackages: ['@sparticuz/chromium', 'puppeteer-core'],
-    outputFileTracingIncludes: {
-      '/api/pdf/html': ['./node_modules/@sparticuz/chromium/bin/**'],
-    },
     esmExternals: 'loose',
     // Disable CSS optimization during build as it's causing issues
     optimizeCss: false,
