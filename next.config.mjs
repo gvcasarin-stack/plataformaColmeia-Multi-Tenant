@@ -34,6 +34,12 @@ const nextConfig = {
   experimental: {
     // Chrome sem tela usado por /api/pdf/html (PDF a partir da pré-visualização)
     serverComponentsExternalPackages: ['@sparticuz/chromium', 'puppeteer-core'],
+    // O binário do Chromium (pasta bin) não é detectado pelo rastreamento de
+    // arquivos; incluímos pelo caminho REAL do pnpm (a pasta
+    // node_modules/@sparticuz/chromium é link simbólico e a Vercel recusa).
+    outputFileTracingIncludes: {
+      '/api/pdf/html': ['./node_modules/.pnpm/@sparticuz+chromium@*/node_modules/@sparticuz/chromium/bin/**'],
+    },
     esmExternals: 'loose',
     // Disable CSS optimization during build as it's causing issues
     optimizeCss: false,
